@@ -1,0 +1,83 @@
+# Portfólio — André Medrado
+
+Site pessoal de André Medrado, Especialista em Logística e Analista de
+Dados/BI (Power BI · SQL · Python), publicado via GitHub Pages.
+
+**Acesse: https://medradox.github.io**
+
+HTML, CSS e JavaScript puros, sem build e sem CDN: grade editorial grafite e
+âmbar, nome formado por chuva de código estilo Matrix (termos de operação e
+dados convergindo para a tipografia), painel vivo de Torre de Controle
+demonstrativo e projetos como vitrine clicável — cada card abre a demo, o
+simulador, o vídeo, a imagem ou o código.
+
+## Projetos hospedados (clicáveis)
+
+- **Torre de Controle — visual do Power BI hospedado** em
+  [`projetos/torre-de-controle/`](projetos/torre-de-controle/):
+  https://medradox.github.io/projetos/torre-de-controle/
+  O visual customizado original (Mayke Ribeiro/Exys; modelo, DAX/JSON e
+  lógica do André) rodando fora do Power BI em tela cheia, com os dados
+  fictícios do arquivo: operação, planejamento, otimização e analítica.
+- **Gêmeo Digital do Armazém — visual do Power BI hospedado** em
+  [`projetos/gemeo-digital/`](projetos/gemeo-digital/):
+  https://medradox.github.io/projetos/gemeo-digital/
+  O visual customizado original do André (Three.js) rodando fora do Power BI,
+  alimentado pelos valores das medidas DAX extraídos do arquivo (dados já
+  fictícios): trimestres, vistas do CD, paletes e empilhadeiras clicáveis.
+- **Outubro Rosa — editorial de dados do Power BI hospedado** em
+  [`projetos/outubro-rosa-editorial/`](projetos/outubro-rosa-editorial/):
+  https://medradox.github.io/projetos/outubro-rosa-editorial/
+  Página editorial longa (1440×8950) recriada fielmente: fundo original,
+  blocos HTML gerados pelas medidas DAX originais executadas no navegador e
+  segmentações de estado, ano e motivo do exame recalculando como no
+  relatório, com dados oficiais agregados do arquivo.
+- **Simulador de filas e docas** em
+  [`projetos/simulador-filas-docas/`](projetos/simulador-filas-docas/):
+  https://medradox.github.io/projetos/simulador-filas-docas/
+  Teoria das filas M/G/c e Monte Carlo no navegador, validado contra
+  M/M/c (Erlang C), com recomendação de dimensionamento. Dados fictícios.
+- **Otimizador de rotas** em
+  [`projetos/otimizador-rotas/`](projetos/otimizador-rotas/):
+  https://medradox.github.io/projetos/otimizador-rotas/
+  VRP capacitado com savings de Clarke-Wright e melhoria local 2-opt,
+  comparado ao despacho guloso. Dados fictícios.
+- **OEE e qualidade** em [`projetos/oee-qualidade/`](projetos/oee-qualidade/):
+  https://medradox.github.io/projetos/oee-qualidade/
+  OEE decomposto, Pareto de perdas e carta de controle com causa especial
+  detectada, por linha e turno. Dados fictícios.
+- **Simulador de rotas e fretes** em [`simulador/`](simulador/):
+  https://medradox.github.io/simulador/
+- **Vídeo de resultados** (Remotion, 1080×1350, 20s) e **centro de
+  distribuição em 3D** (Blender/Cycles) embutidos nos cards de projeto.
+
+Os dados dos dois dashboards já são fictícios nos arquivos originais e são
+exibidos como estão, com selo de demonstração pública.
+
+## Estrutura (tamanhos aproximados)
+
+| Arquivo | Tamanho |
+| --- | ---: |
+| `index.html` — conteúdo e SEO | 35 KB |
+| `styles.css` — grade editorial, responsivo, acessibilidade | 29 KB |
+| `script.js` — Matrix do nome, painel vivo, filtros | 19 KB |
+| `projetos/torre-de-controle/` — visual original + dados do arquivo | 2,0 MB |
+| `projetos/gemeo-digital/` — visual original + dados extraídos | 1,5 MB |
+| `projetos/outubro-rosa-editorial/` — editorial fiel + medidas DAX no navegador | 1,7 MB |
+| `projetos/simulador-filas-docas/` — filas M/G/c + Monte Carlo | 72 KB |
+| `projetos/otimizador-rotas/` — VRP Clarke-Wright + 2-opt | 60 KB |
+| `projetos/oee-qualidade/` — OEE, Pareto e carta de controle | 68 KB |
+| `DESIGN-SYSTEM.md` — tokens de design (replicável no Figma) | 4 KB |
+| `assets/filas-docas-capa.jpg` / `otimizador-rotas-capa.jpg` / `oee-qualidade-capa.jpg` | 92 / 80 / 76 KB |
+| `assets/outubro-rosa-capa.jpg` — captura do editorial hospedado | 140 KB |
+| `simulador/` — simulador interativo (html/css/js) | 96 KB |
+| `assets/portfolio-andre-medrado.mp4` — vídeo 1080×1350, 20s | 3,3 MB |
+| `assets/torre-de-controle-capa.jpg` — captura do visual hospedado | 148 KB |
+| `assets/gemeo-digital-capa.jpg` — captura do visual hospedado | 211 KB |
+| `assets/simulador-capa.jpg` — captura do simulador | 99 KB |
+| `assets/centro-distribuicao-3d.jpg` — render 3D (1600×900) | 161 KB |
+| `assets/video-poster.jpg` — pôster do vídeo | 64 KB |
+| `assets/andre-medrado.jpg` — foto (avatar pequeno) | 4 KB |
+| `favicon.svg` / `.nojekyll` | 0,2 KB / 0 KB |
+
+Total do site: aproximadamente **9,9 MB** (vídeo 3,3 MB + projetos Power BI hospedados 5,2 MB).

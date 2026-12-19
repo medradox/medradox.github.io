@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Rotas e Fretes — Andre Medrado</title>
+<meta name="description" content="Simulador interativo de rotas e fretes com dados fictícios. Peça de portfólio de Andre Medrado, especialista em logística e analista de dados/BI.">
+<link rel="stylesheet" href="styles.css">
+<script>
+  /* Entrada coreografada sem depender de CDN: marca a página para o CSS
+     esconder os blocos até entrarem em cena (IntersectionObserver no
+     script.js). Com movimento reduzido, nada é escondido. Se o script.js
+     demorar (ex.: CDN lento), o temporizador devolve o conteúdo visível. */
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.documentElement.classList.add("js-motion");
+    window.__simuladorMotionTimer = setTimeout(function () {
+      if (!window.__simuladorPronto) document.documentElement.classList.remove("js-motion");
+    }, 1800);
+  }
+</script>
+<noscript><style>.reveal, .panel, .modelo, .kpi, .chart-card, .optimized { opacity: 1 !important; }</style></noscript>
+</head>
+<body>
+<a class="skip-link" href="#simulador">Ir direto ao simulador</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <p class="brand"><span class="brand-mark" aria-hidden="true"></span>ANDRE&nbsp;MEDRADO</p>
+    <p class="topbar-meta">Logística · Dados · BI</p>
+    <a class="voltar-portfolio" href="../">← Voltar ao portfólio</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero" aria-labelledby="titulo">
+    <div class="hero-copy reveal">
+      <p class="eyebrow">Peça de portfólio · Modelo demonstrativo</p>
+      <h1 id="titulo">Simulador de<br>rotas e fretes</h1>
+      <p class="hero-lead">Ajuste distância, peso, modalidade e prazo e veja, na hora, o custo estimado, o
+        <em>transit time</em> e quanto um cenário otimizado poderia economizar.</p>
+      <p class="disclaimer" role="note">
+        <strong>Dados 100% fictícios.</strong> Modelo demonstrativo para portfólio, com parâmetros
+        sintéticos. <strong>Não é cotação real</strong> e não usa dados de nenhuma empresa.
+      </p>
+    </div>
+
+    <!-- Resultado medido logo na primeira tela: espelho ao vivo dos KPIs -->
+    <div class="hero-result reveal" aria-label="Resultado ao vivo do simulador">
+      <div class="hero-result-item hero-result-item--main">
+        <span class="hero-result-label">Custo estimado</span>
+        <strong class="hero-result-value" id="hero-custo">—</strong>
+      </div>
+      <div class="hero-result-item hero-result-item--saving">
+        <span class="hero-result-label">Economia otimizada</span>
+        <strong class="hero-result-value" id="hero-economia">—</strong>
+      </div>
+      <div class="hero-result-item">
+        <span class="hero-result-label">Transit time</span>
+        <strong class="hero-result-value" id="hero-transit">—</strong>
+      </div>
+    </div>
+
+    <div class="route-panel reveal">
+      <div class="route-head">
+        <span class="route-head-title">Mapa de rota · ilustrativo</span>
+        <span class="route-head-meta" id="rota-resumo">—</span>
+      </div>
+      <svg class="route" viewBox="0 0 720 330" role="img"
+           aria-label="Mapa ilustrativo de uma rota entre origem e destino, com um ponto de consolidação no caminho e um pulso âmbar percorrendo o trajeto.">
+        <defs>
+          <pattern id="mapa-pontos" width="36" height="36" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.6" class="map-dot"/>
+          </pattern>
+          <linearGradient id="rota-gradiente" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#ffb224" stop-opacity="0.45"/>
+            <stop offset="0.55" stop-color="#ffb224"/>
+            <stop offset="1" stop-color="#ffd97a"/>
+          </linearGradient>
+          <filter id="rota-brilho" x="-20%" y="-40%" width="140%" height="180%">
+            <feGaussianBlur stdDeviation="7"/>
+          </filter>
+        </defs>
+
+        <rect class="map-bg" x="0" y="0" width="720" height="330" fill="url(#mapa-pontos)"/>
+        <!-- rotas secundárias do mapa (contexto visual) -->
+        <path class="route-alt" d="M40 90 C 200 140, 330 60, 520 120 S 660 210, 700 260" fill="none"/>
+        <path class="route-alt route-alt--2" d="M90 330 C 240 250, 420 330, 560 250 S 670 170, 705 150" fill="none"/>
+
+        <!-- rota principal: brilho + traço + redesenho + pulsos + veículo -->
+        <path class="route-glow" d="M64 240 C 184 118, 302 272, 430 176 C 538 92, 598 96, 662 80"
+              fill="none" filter="url(#rota-brilho)"/>
+        <path class="route-base" d="M64 240 C 184 118, 302 272, 430 176 C 538 92, 598 96, 662 80" fill="none"/>
+        <path class="route-line" id="rota-path" d="M64 240 C 184 118, 302 272, 430 176 C 538 92, 598 96, 662 80" fill="none"/>
+        <!-- traço sólido que redesenha a rota (stroke-dashoffset) a cada
+             mudança de distância/modalidade/preset; some ao terminar -->
+        <path class="route-draw" id="rota-desenho" d="M64 240 C 184 118, 302 272, 430 176 C 538 92, 598 96, 662 80" fill="none"/>
+
+        <circle class="route-halo" cx="64" cy="240" r="14"/>
+        <circle class="route-halo route-halo--mid" cx="430" cy="176" r="12"/>
+        <circle class="route-halo route-halo--end" cx="662" cy="80" r="14"/>
+        <circle class="route-dot" id="no-origem" cx="64" cy="240" r="7"/>
+        <circle class="route-dot route-dot--mid" id="no-consolidacao" cx="430" cy="176" r="6"/>
+        <circle class="route-dot route-dot--end" id="no-destino" cx="662" cy="80" r="7"/>
+
+        <!-- pulsos âmbar em comboio atrás do veículo -->
+        <circle class="route-pulse route-pulse--trail2" id="rota-pulso-3" cx="430" cy="176" r="3"/>
+        <circle class="route-pulse route-pulse--trail1" id="rota-pulso-2" cx="430" cy="176" r="4"/>
+        <circle class="route-pulse-halo" id="rota-pulso-halo" cx="430" cy="176" r="13"/>
+        <circle class="route-pulse" id="rota-pulso" cx="430" cy="176" r="5.5"/>
+
+        <!-- veículo que percorre o trajeto (posição/rotação via JS) -->
+        <g class="route-vehicle" id="rota-veiculo" aria-hidden="true" transform="translate(430 176)">
+          <ellipse class="vehicle-shadow" cx="0" cy="10" rx="19" ry="4"/>
+          <rect class="vehicle-body" x="-18" y="-10" width="25" height="17" rx="3.5"/>
+          <path class="vehicle-cab" d="M7 -10 h6 l7 7 v10 h-13 z"/>
+          <path class="vehicle-window" d="M10 -7 h3.4 l4.6 4.6 h-8 z"/>
+          <circle class="vehicle-wheel" cx="-10" cy="8" r="4.2"/>
+          <circle class="vehicle-wheel" cx="12" cy="8" r="4.2"/>
+          <circle class="vehicle-hub" cx="-10" cy="8" r="1.7"/>
+          <circle class="vehicle-hub" cx="12" cy="8" r="1.7"/>
+        </g>
+
+        <text class="route-label" x="64" y="274" text-anchor="middle">ORIGEM</text>
+        <text class="route-label" x="430" y="150" text-anchor="middle">CONSOLIDAÇÃO</text>
+        <text class="route-label" x="662" y="54" text-anchor="middle">DESTINO</text>
+      </svg>
+      <p class="route-note">Ao mudar distância, modalidade ou exemplo, a rota se redesenha e o veículo a
+        percorre em ritmo ligado ao <em>transit time</em> estimado: prazo mais curto, veículo mais rápido.</p>
+    </div>
+  </section>
+
+  <section id="simulador" class="sim" aria-labelledby="sim-titulo">
+    <h2 id="sim-titulo" class="visually-hidden">Simulador</h2>
+
+    <form id="form-simulador" class="panel panel--form reveal" novalidate>
+      <div class="panel-head">
+        <h3>Parâmetros da carga</h3>
+        <span class="panel-tag">ENTRADA</span>
+      </div>
+
+      <div class="presets cascade" style="--atraso:.05s" role="group" aria-label="Exemplos fictícios de rota">
+        <p class="presets-label" id="presets-label">Exemplos fictícios:</p>
+        <div class="presets-row" aria-labelledby="presets-label">
+          <button type="button" class="preset" data-preset="sp-rj" aria-pressed="false">São Paulo → Rio · 430 km</button>
+          <button type="button" class="preset" data-preset="bh-ssa" aria-pressed="false">Belo Horizonte → Salvador · 1.370 km</button>
+          <button type="button" class="preset" data-preset="gyn-bel" aria-pressed="false">Goiânia → Belém · 2.000 km</button>
+        </div>
+      </div>
+
+      <div class="field cascade" style="--atraso:.12s">
+        <label for="distancia">Distância da rota <span class="unit">(km)</span></label>
+        <div class="field-row">
+          <input type="number" id="distancia" name="distancia" inputmode="decimal"
+                 min="10" max="5000" step="10" value="850"
+                 aria-describedby="distancia-ajuda distancia-erro">
+          <span class="slider-wrap">
+            <input type="range" id="distancia-range" min="10" max="3000" step="10" value="850"
+                   aria-label="Distância da rota em quilômetros (controle deslizante)">
+            <output class="slider-bubble" id="distancia-bolha" aria-hidden="true">850 km</output>
+          </span>
+        </div>
+        <p class="hint" id="distancia-ajuda">Entre 10 e 5.000 km.</p>
+        <p class="error" id="distancia-erro" role="alert" hidden></p>
+      </div>
+
+      <div class="field cascade" style="--atraso:.19s">
+        <label for="peso">Peso da carga</label>
+        <div class="field-row field-row--peso">
+          <input type="number" id="peso" name="peso" inputmode="decimal"
+                 min="0" step="any" value="6"
+                 aria-describedby="peso-ajuda peso-erro">
+          <label class="visually-hidden" for="peso-unidade">Unidade do peso</label>
+          <select id="peso-unidade" name="peso-unidade">
+            <option value="kg">kg</option>
+            <option value="t" selected>toneladas (t)</option>
+          </select>
+        </div>
+        <p class="hint" id="peso-ajuda">De 10 kg até 40 t.</p>
+        <p class="error" id="peso-erro" role="alert" hidden></p>
+      </div>
+
+      <fieldset class="field cascade" style="--atraso:.26s">
+        <legend>Modalidade</legend>
+        <div class="modalidades">
+          <label class="modalidade" data-modalidade="dedicado">
+            <input type="radio" name="modalidade" value="dedicado" checked>
+            <span class="modalidade-tag" aria-hidden="true">Recomendado</span>
+            <span class="modalidade-nome">Dedicado</span>
+            <span class="modalidade-desc">Veículo exclusivo, saída imediata</span>
+          </label>
+          <label class="modalidade" data-modalidade="fracionado">
+            <input type="radio" name="modalidade" value="fracionado">
+            <span class="modalidade-tag" aria-hidden="true">Recomendado</span>
+            <span class="modalidade-nome">Fracionado</span>
+            <span class="modalidade-desc">Carga compartilhada, paga por peso</span>
+          </label>
+          <label class="modalidade" data-modalidade="transferencia">
+            <input type="radio" name="modalidade" value="transferencia">
+            <span class="modalidade-tag" aria-hidden="true">Recomendado</span>
+            <span class="modalidade-nome">Transferência</span>
+            <span class="modalidade-desc">Line-haul entre centros de distribuição</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="field cascade" style="--atraso:.33s">
+        <label for="prazo">Prazo desejado <span class="unit">(dias)</span></label>
+        <div class="field-row">
+          <input type="number" id="prazo" name="prazo" inputmode="numeric"
+                 min="1" max="30" step="1" value="3"
+                 aria-describedby="prazo-ajuda prazo-erro">
+          <span class="slider-wrap">
+            <input type="range" id="prazo-range" min="1" max="15" step="1" value="3"
+                   aria-label="Prazo desejado em dias (controle deslizante)">
+            <output class="slider-bubble" id="prazo-bolha" aria-hidden="true">3 dias</output>
+          </span>
+        </div>
+        <p class="hint" id="prazo-ajuda">De 1 a 30 dias. Prazo menor que o tempo natural de trânsito gera taxa de urgência.</p>
+        <p class="error" id="prazo-erro" role="alert" hidden></p>
+      </div>
+
+      <noscript>
+        <p class="error">O cálculo interativo precisa de JavaScript ativado. As fórmulas do modelo estão
+          documentadas abaixo, na seção “Como o modelo calcula”.</p>
+      </noscript>
+    </form>
+
+    <section class="panel panel--results reveal" aria-labelledby="resultados-titulo">
+      <div class="panel-head">
+        <h3 id="resultados-titulo">Resultado estimado</h3>
+        <span class="panel-tag panel-tag--amber">SAÍDA</span>
+      </div>
+
+      <p class="visually-hidden" id="resumo-live" aria-live="polite"></p>
+
+      <dl class="kpis">
+        <div class="kpi kpi--main cascade" style="--atraso:.06s" tabindex="0" aria-describedby="detalhe-custo">
+          <dt>Custo estimado</dt>
+          <dd id="out-custo">—</dd>
+          <svg class="spark" data-spark="custo" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <polygon class="spark-area" points=""/>
+            <polyline class="spark-line" points=""/>
+            <circle class="spark-dot" r="3"/>
+          </svg>
+          <span class="spark-label">custo × distância da rota</span>
+          <span class="kpi-detalhe" id="detalhe-custo"></span>
+        </div>
+        <div class="kpi kpi--economia cascade" style="--atraso:.13s" tabindex="0" aria-describedby="detalhe-economia">
+          <dt>Economia do cenário otimizado</dt>
+          <dd id="out-economia">—</dd>
+          <svg class="spark" data-spark="economia" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <line class="spark-zero" x1="0" x2="120" y1="18" y2="18"/>
+            <polygon class="spark-area" points=""/>
+            <polyline class="spark-line" points=""/>
+            <circle class="spark-dot-extra" r="2.6"/>
+            <circle class="spark-dot-extra" r="2.6"/>
+            <circle class="spark-dot-extra" r="2.6"/>
+            <circle class="spark-dot" r="3"/>
+          </svg>
+          <span class="spark-label">economia por modalidade · D · F · T</span>
+          <span class="kpi-detalhe" id="detalhe-economia"></span>
+        </div>
+        <div class="kpi cascade" style="--atraso:.20s" tabindex="0" aria-describedby="detalhe-transit">
+          <dt>Transit time</dt>
+          <dd id="out-transit">—</dd>
+          <svg class="spark" data-spark="transit" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <polygon class="spark-area" points=""/>
+            <polyline class="spark-line" points=""/>
+            <circle class="spark-dot" r="3"/>
+          </svg>
+          <span class="spark-label">transit time × distância</span>
+          <span class="kpi-detalhe" id="detalhe-transit"></span>
+        </div>
+        <div class="kpi cascade" style="--atraso:.27s" tabindex="0" aria-describedby="detalhe-custo-t">
+          <dt>Custo por tonelada</dt>
+          <dd id="out-custo-t">—</dd>
+          <svg class="spark" data-spark="custo-t" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <polygon class="spark-area" points=""/>
+            <polyline class="spark-line" points=""/>
+            <circle class="spark-dot" r="3"/>
+          </svg>
+          <span class="spark-label">custo/t × peso da carga</span>
+          <span class="kpi-detalhe" id="detalhe-custo-t"></span>
+        </div>
+        <div class="kpi cascade" style="--atraso:.34s" tabindex="0" aria-describedby="detalhe-custo-tkm">
+          <dt>Custo por t·km</dt>
+          <dd id="out-custo-tkm">—</dd>
+          <svg class="spark" data-spark="custo-tkm" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <polygon class="spark-area" points=""/>
+            <polyline class="spark-line" points=""/>
+            <circle class="spark-dot" r="3"/>
+          </svg>
+          <span class="spark-label">custo/t·km × distância</span>
+          <span class="kpi-detalhe" id="detalhe-custo-tkm"></span>
+        </div>
+      </dl>
+
+      <p class="status" id="out-status"></p>
+
+      <div class="results-bento">
+        <div class="chart-card cascade" style="--atraso:.42s">
+          <p class="chart-title">Atual × otimizado</p>
+          <div class="chart" role="img" id="grafico" aria-label="Gráfico de barras comparando o custo do cenário atual com o cenário otimizado.">
+            <div class="chart-row">
+              <span class="chart-label">Atual</span>
+              <div class="chart-track"><div class="chart-bar chart-bar--atual" id="barra-atual"></div></div>
+              <span class="chart-value" id="valor-atual">—</span>
+            </div>
+            <div class="chart-row">
+              <span class="chart-label">Otimizado</span>
+              <div class="chart-track"><div class="chart-bar chart-bar--otimizado" id="barra-otimizado"></div></div>
+              <span class="chart-value" id="valor-otimizado">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="optimized cascade" style="--atraso:.49s" id="cartao-otimizado">
+          <p class="optimized-head">Cenário otimizado <span class="optimized-tag" id="otimizado-tag"></span></p>
+          <p class="optimized-body" id="out-otimizado">—</p>
+        </div>
+      </div>
+
+      <details class="breakdown">
+        <summary>Composição do custo atual</summary>
+        <table>
+          <caption class="visually-hidden">Parcelas que compõem o custo estimado do cenário atual</caption>
+          <tbody id="tabela-composicao"></tbody>
+        </table>
+      </details>
+    </section>
+  </section>
+
+  <section class="modelo reveal" aria-labelledby="modelo-titulo">
+    <h2 id="modelo-titulo">Como o modelo calcula</h2>
+    <p>Parâmetros sintéticos, escolhidos para serem plausíveis em ordem de grandeza — não representam
+      tarifas de mercado nem de qualquer transportadora.</p>
+
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela de parâmetros por modalidade (rolável na horizontal em telas estreitas)">
+      <table class="params">
+        <caption class="visually-hidden">Parâmetros fictícios por modalidade</caption>
+        <thead>
+          <tr>
+            <th scope="col">Modalidade</th>
+            <th scope="col">Custo fixo de saída</th>
+            <th scope="col">Custo variável</th>
+            <th scope="col">Pedágio estimado</th>
+            <th scope="col">Velocidade efetiva</th>
+            <th scope="col">Manuseio / espera</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Dedicado</th>
+            <td>R$ 900</td>
+            <td>R$ 4,60/km × fator de ocupação (0,85 a 1,00 conforme o peso, ref. 27 t)</td>
+            <td>R$ 0,35/km</td>
+            <td>550 km/dia</td>
+            <td>0,5 dia</td>
+          </tr>
+          <tr>
+            <th scope="row">Fracionado</th>
+            <td>R$ 140</td>
+            <td>peso (kg) × (R$ 0,18 + R$ 0,00045 × km), mínimo de R$ 220</td>
+            <td>incluído na tarifa</td>
+            <td>380 km/dia</td>
+            <td>1,0 dia (triagem)</td>
+          </tr>
+          <tr>
+            <th scope="row">Transferência</th>
+            <td>R$ 650</td>
+            <td>R$ 3,90/km × fator de ocupação (0,85 a 1,00 conforme o peso, ref. 30 t)</td>
+            <td>R$ 0,35/km</td>
+            <td>500 km/dia</td>
+            <td>1,5 dia (consolidação)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="formulas">
+      <li><strong>Custo</strong> = fixo + variável + pedágio, ajustado pelo prazo (abaixo).</li>
+      <li><strong>Transit time natural</strong> = manuseio + distância ÷ velocidade efetiva, arredondado a meios dias.</li>
+      <li><strong>Urgência:</strong> se o prazo desejado é menor que o transit time natural, aplica-se
+        +18% por dia faltante (teto de +60%) e o transit time passa a ser o prazo pedido — desde que
+        fisicamente viável (distância ÷ 900 km/dia + 0,5 dia). Abaixo disso, o modelo sinaliza inviabilidade.</li>
+      <li><strong>Janela folgada:</strong> prazo pelo menos 2 dias acima do transit time natural dá 4% de
+        desconto (flexibilidade de janela de coleta/entrega).</li>
+      <li><strong>Custo por tonelada</strong> = custo ÷ peso em toneladas;
+        <strong>custo por t·km</strong> = custo ÷ (toneladas × km).</li>
+      <li><strong>Cenário otimizado:</strong> o modelo testa as três modalidades no prazo pedido e com
+        +1 dia de prazo, aplica 6% de ganho de consolidação/roteirização (menos retorno vazio, rota mais
+        curta) e escolhe a alternativa mais barata. Se a modalidade atual já é a melhor, o ganho vem só da
+        roteirização. A economia percentual é (atual − otimizado) ÷ atual.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="wrap footer">
+  <p>Andre Medrado — especialista em logística e analista de dados/BI.</p>
+  <p>Peça de portfólio com dados fictícios. Nenhum dado de empresa foi usado.</p>
+  <p><a class="voltar-portfolio" href="../">← Voltar ao portfólio de André Medrado</a></p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="script.js" defer></script>
+</body>
+</html>

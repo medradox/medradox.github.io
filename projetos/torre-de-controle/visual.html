@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Torre de Controle 3D · Rotas</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0f14; overflow: hidden; }
+  /* Sem position/z-index aqui: o visual usa elementos fixed com z-index
+     próprios (canvas, rótulos, painéis, visão analítica) e um contexto de
+     empilhamento no contêiner faria os rótulos vazarem sobre os painéis. */
+  #visual { height: 100%; }
+</style>
+</head>
+<body>
+<div id="visual"></div>
+
+<!-- Hospedagem do visual customizado original fora do Power BI:
+     mock mínimo do host (window.powerbi) + update com dataViews sintéticos,
+     no mesmo contrato das medidas DAX/JSON do relatório. -->
+<script>
+  window.powerbi = { visuals: { plugins: {} } };
+</script>
+<script src="dados.js"></script>
+<script src="visual.js"></script>
+<script>
+  (function () {
+    var plugin = window.powerbi.visuals.plugins
+      .torreControleRotasFA2A7ADE04834F8094BA73C0E678CAFD;
+    var visual = plugin.create({ element: document.getElementById("visual") });
+    var dados = window.TORRE_DADOS;
+    var papeis = [
+      ["kpi", "JSON KPI 3D"],
+      ["fabricas", "JSON Fabricas 3D"],
+      ["refinarias", "JSON Refinarias 3D"],
+      ["rotas", "JSON Rotas 3D"],
+      ["analitica", "JSON Analitica 3D"],
+      ["viagens", "JSON Viagens 3D"],
+      ["otim", "JSON Otimizacao 3D"]
+    ];
+    function atualizar() {
+      visual.update({
+        dataViews: [{
+          metadata: { objects: { cena: { autoRotacao: true, modoInicial: "op" } } },
+          categorical: {
+            values: papeis.map(function (p) {
+              var roles = {}; roles[p[0]] = true;
+              return {
+                source: { displayName: p[1], roles: roles },
+                values: [JSON.stringify(dados[p[0]])]
+              };
+            })
+          }
+        }],
+        type: 2,
+        viewport: { width: window.innerWidth, height: window.innerHeight }
+      });
+    }
+    atualizar();
+    var timer;
+    window.addEventListener("resize", function () {
+      clearTimeout(timer);
+      timer = setTimeout(atualizar, 150);
+    });
+  })();
+</script>
+</body>
+</html>

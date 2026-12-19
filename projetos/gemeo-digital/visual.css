@@ -1,0 +1,41 @@
+/* estilos vêm de src/core/estilo.ts (injetados em runtime) */
+.cv-vazio {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  padding: 24px;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #A2AEBD;
+  background: #0B0F14;
+}
+.cv-vazio b {
+  font-size: 16px;
+  color: #E9EEF4;
+}
+.cv-vazio code {
+  background: #121820;
+  color: #1EC8E0;
+  border: 1px solid #232D3A;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-family: Consolas,monospace;
+  font-size: 12px;
+}
+.cv-vazio pre {
+  max-width: 760px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  text-align: left;
+  font: 11.5px Consolas, monospace;
+  color: #7A1F1A;
+  background: #FBEDEC;
+  border-left: 3px solid #C2362F;
+  padding: 8px 10px;
+  margin: 8px 0 0;
+}
+

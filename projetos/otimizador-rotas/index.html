@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Otimizador de rotas — André Medrado</title>
+  <meta name="description" content="Roteirização de entregas (VRP capacitado) resolvida no navegador: savings de Clarke-Wright, 2-opt e relocate/swap, com comparação contra despacho guloso. Dados fictícios.">
+  <meta name="theme-color" content="#14161a">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <a class="voltar" href="../../">← Voltar ao portfólio</a>
+    <p class="topo-marca"><span class="marca-simbolo" aria-hidden="true">AM</span> andré medrado <span class="topo-local">RJ · BR</span></p>
+  </header>
+
+  <main id="conteudo">
+    <!-- Abertura -->
+    <section class="abertura">
+      <p class="rotulo"><span class="rotulo-num">Projeto 02</span> Pesquisa operacional · Roteirização</p>
+      <div class="abertura-grade">
+        <h1>Otimizador<br>de <span class="titulo-ambar">rotas</span></h1>
+        <div class="abertura-texto">
+          <p class="lead">Um problema clássico de distribuição — <strong>VRP capacitado</strong>: um centro de distribuição, uma frota com capacidade limitada e clientes espalhados para atender gastando o mínimo de quilômetros. A solução roda aqui, no seu navegador, com heurística de verdade.</p>
+          <p class="nota">É o tipo de conta que aparece toda semana numa operação de entregas: quantos veículos, em que ordem, e quanto custa rodar sem pensar.</p>
+          <p class="selo-dados">Dados fictícios · cenário gerado por semente · distâncias euclidianas em km</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ferramenta -->
+    <section class="ferramenta" aria-labelledby="titulo-ferramenta">
+      <h2 id="titulo-ferramenta" class="sr-only">Ferramenta de otimização de rotas</h2>
+
+      <div class="ferramenta-grade">
+        <!-- Controles -->
+        <form class="painel controles" id="controles" aria-label="Parâmetros do cenário">
+          <div class="painel-cabecalho">
+            <h3>Cenário</h3>
+            <span class="painel-tag">fictício</span>
+          </div>
+
+          <div class="campo">
+            <div class="campo-topo">
+              <label for="clientes">Clientes</label>
+              <output id="clientes-valor" for="clientes">24</output>
+            </div>
+            <input type="range" id="clientes" min="8" max="60" step="1" value="24">
+            <p class="campo-ajuda">Pontos de entrega gerados pela semente, demanda de 4 a 18 un. cada.</p>
+          </div>
+
+          <div class="campo">
+            <div class="campo-topo">
+              <label for="veiculos">Veículos disponíveis</label>
+              <output id="veiculos-valor" for="veiculos">6</output>
+            </div>
+            <input type="range" id="veiculos" min="2" max="16" step="1" value="6">
+            <p class="campo-ajuda">Cada rota usa um veículo. Se a carga exigir mais rotas, a página avisa.</p>
+          </div>
+
+          <div class="campo">
+            <div class="campo-topo">
+              <label for="capacidade">Capacidade por veículo</label>
+              <output id="capacidade-valor" for="capacidade">70 un.</output>
+            </div>
+            <input type="range" id="capacidade" min="30" max="120" step="5" value="70">
+            <p class="campo-ajuda">Nenhuma rota pode passar desse limite de carga.</p>
+          </div>
+
+          <div class="campo campo-semente">
+            <label for="semente">Semente do cenário</label>
+            <div class="semente-linha">
+              <input type="number" id="semente" min="1" max="999999" step="1" value="42" inputmode="numeric">
+              <button type="button" class="botao botao-secundario" id="aplicar-semente">Aplicar</button>
+            </div>
+            <p class="campo-ajuda">Mesma semente, mesmo mapa — dá para reproduzir qualquer cenário.</p>
+          </div>
+
+          <div class="acoes">
+            <button type="submit" class="botao botao-primario" id="otimizar">Otimizar rotas</button>
+            <button type="button" class="botao botao-secundario" id="novo-cenario">Novo cenário</button>
+          </div>
+
+          <label class="alternador" for="mostrar-base">
+            <input type="checkbox" id="mostrar-base">
+            <span class="alternador-trilho" aria-hidden="true"><span class="alternador-bolinha"></span></span>
+            <span>Mostrar rotas da base (antes), tracejadas</span>
+          </label>
+
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+        </form>
+
+        <!-- Mapa + resultados -->
+        <div class="palco">
+          <figure class="painel mapa-painel">
+            <div class="painel-cabecalho">
+              <h3>Mapa de entregas</h3>
+              <span class="painel-tag" id="mapa-tag">semente 42</span>
+            </div>
+            <div class="mapa-caixa">
+              <canvas id="mapa" role="img" aria-label="Mapa com o centro de distribuição e os clientes do cenário. As rotas otimizadas aparecem após a otimização; a sequência de paradas está listada abaixo do mapa."></canvas>
+              <div class="mapa-dica" id="mapa-dica" hidden></div>
+            </div>
+            <figcaption class="mapa-legenda">
+              <span class="legenda-item"><span class="legenda-cd" aria-hidden="true"></span> Centro de distribuição</span>
+              <span class="legenda-item"><span class="legenda-cliente" aria-hidden="true"></span> Cliente (número = ordem no cenário)</span>
+              <span class="legenda-item">Grade a cada 10 km · passe o cursor sobre um cliente para ver a demanda</span>
+            </figcaption>
+          </figure>
+
+          <div class="alerta" id="alerta-frota" role="alert" hidden></div>
+
+          <dl class="kpis" aria-label="Resultados da otimização">
+            <div class="kpi">
+              <dt>Distância antes</dt>
+              <dd><span id="kpi-antes">—</span><span class="kpi-unidade"> km</span></dd>
+              <p class="kpi-nota">vizinho mais próximo</p>
+            </div>
+            <div class="kpi kpi--destaque">
+              <dt>Distância depois</dt>
+              <dd><span id="kpi-depois">—</span><span class="kpi-unidade"> km</span></dd>
+              <p class="kpi-nota">savings + melhoria local</p>
+            </div>
+            <div class="kpi">
+              <dt>Economia</dt>
+              <dd><span id="kpi-economia">—</span></dd>
+              <p class="kpi-nota" id="kpi-economia-nota">sobre a base gulosa</p>
+            </div>
+            <div class="kpi">
+              <dt>Ocupação média</dt>
+              <dd><span id="kpi-ocupacao">—</span></dd>
+              <p class="kpi-nota" id="kpi-rotas-nota">rotas utilizadas</p>
+            </div>
+          </dl>
+
+          <div class="painel rotas-painel">
+            <div class="painel-cabecalho">
+              <h3>Sequência de paradas por rota</h3>
+              <span class="painel-tag" id="tempo-calculo">—</span>
+            </div>
+            <ol class="rotas-lista" id="rotas-lista"></ol>
+            <p class="rotas-vazio" id="rotas-vazio">Ajuste o cenário e clique em <strong>Otimizar rotas</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Método -->
+    <section class="metodo" aria-labelledby="titulo-metodo">
+      <p class="rotulo"><span class="rotulo-num">01</span> Método</p>
+      <h2 id="titulo-metodo">Como a conta é feita</h2>
+
+      <div class="metodo-grade">
+        <article class="metodo-bloco">
+          <h3><span class="metodo-num">1</span> Construção por savings</h3>
+          <p>O algoritmo de <strong>Clarke-Wright</strong> (1964) começa com uma rota por cliente — CD → cliente → CD — e funde pares de rotas sempre que a fusão economiza distância. A economia de atender <em>i</em> e <em>j</em> na mesma viagem é:</p>
+          <p class="formula">s<sub>ij</sub> = d<sub>CD,i</sub> + d<sub>CD,j</sub> − d<sub>i,j</sub></p>
+          <p>Os pares são fundidos da maior economia para a menor, respeitando duas regras: só fundem clientes nas pontas das rotas e a carga somada nunca passa da capacidade do veículo.</p>
+        </article>
+
+        <article class="metodo-bloco">
+          <h3><span class="metodo-num">2</span> Melhoria local</h3>
+          <p>Depois da construção, três movimentos tentam encurtar o total até nenhum melhorar mais:</p>
+          <ul class="metodo-lista">
+            <li><strong>2-opt</strong> dentro de cada rota — desfaz cruzamentos invertendo trechos da sequência;</li>
+            <li><strong>relocate</strong> — move um cliente para a melhor posição de outra rota, se couber;</li>
+            <li><strong>swap</strong> — troca dois clientes entre rotas quando a troca encurta o total.</li>
+          </ul>
+          <p>A solução da base (abaixo) também passa pela mesma melhoria, e fica a melhor das duas — o resultado nunca sai pior que o despacho guloso.</p>
+        </article>
+
+        <article class="metodo-bloco">
+          <h3><span class="metodo-num">3</span> Base de comparação</h3>
+          <p>O “antes” é o <strong>vizinho mais próximo sequencial</strong>: o veículo sai do CD, vai sempre ao cliente não atendido mais próximo que ainda cabe na carga e volta quando nada mais cabe. É o despacho intuitivo, sem planejamento — uma base justa, nem inflada (um cliente por viagem) nem otimizada.</p>
+          <p>A economia exibida é a redução percentual da distância total em relação a essa base, no mesmo cenário e com a mesma capacidade.</p>
+        </article>
+      </div>
+
+      <div class="limitacoes">
+        <h3>Limitações, sem maquiagem</h3>
+        <ul>
+          <li><strong>Heurística não garante o ótimo.</strong> Savings + melhoria local costuma ficar perto da melhor solução, mas pode existir uma combinação mais curta que o algoritmo não encontra. Resolver o VRP de forma exata é inviável para dezenas de clientes.</li>
+          <li><strong>Distâncias euclidianas fictícias.</strong> O mapa é um plano de 100 × 100 km com linha reta entre pontos — sem malha viária, mão única, pedágio ou trânsito.</li>
+          <li><strong>Sem janelas de tempo nem tempo de serviço.</strong> Nenhum cliente tem horário de entrega, e descarregar não consome tempo na conta.</li>
+          <li><strong>Frota homogênea e carga única.</strong> Todos os veículos têm a mesma capacidade e a demanda é um número só — sem peso × volume, sem produtos incompatíveis, sem coleta no retorno.</li>
+          <li><strong>Cenário sintético.</strong> Clientes e demandas são gerados por semente para demonstração; não representam nenhuma operação real.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Projeto de portfólio de André Medrado — engenharia de produção, logística e BI.</p>
+    <p class="rodape-nota">Clarke-Wright · 2-opt · relocate/swap · JavaScript no navegador · dados fictícios</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

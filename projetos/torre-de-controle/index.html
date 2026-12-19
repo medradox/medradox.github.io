@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torre de Controle 3D · Rotas — Andre Medrado</title>
+<meta name="description" content="O visual customizado da Torre de Controle do Power BI rodando no navegador, clicável: operação, planejamento, otimização de rotas e visão analítica. Demonstração pública com dados fictícios. Visual de Mayke Ribeiro (Exys); modelo de dados, medidas DAX/JSON e lógica de André Medrado.">
+<meta name="theme-color" content="#0b0f14">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #0b0f14; color: #e6ebf1; overflow: hidden;
+    font-family: "Segoe UI", Inter, system-ui, sans-serif;
+    display: flex; flex-direction: column;
+  }
+  .bar {
+    flex: none; height: 42px; display: flex; align-items: center; gap: 14px;
+    padding: 0 14px; background: #0e131b; border-bottom: 1px solid #243041;
+    font-size: 12.5px; white-space: nowrap; z-index: 10;
+  }
+  .bar a.back { color: #c3ccd8; text-decoration: none; font-weight: 600; }
+  .bar a.back:hover { color: #f5b301; }
+  .bar .titulo { font-weight: 650; }
+  .bar .selo {
+    color: #111; background: #f5b301; font-weight: 650; font-size: 11px;
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .bar .credito { color: #8a97a8; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+  .bar button {
+    flex: none; background: #1a2330; color: #c3ccd8; border: 1px solid #334155;
+    border-radius: 7px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .bar button:hover { border-color: #f5b301; color: #fff; }
+  #palco { position: relative; flex: 1; overflow: hidden; background: #0b0f14; }
+  /* Página 1920×1080 do Power BI: barra de 42px + visual em 1920×1038,
+     escalado para caber na janela sem distorção. */
+  #quadro {
+    position: absolute; left: 50%; top: 50%; width: 1920px; height: 1038px;
+    border: 0; transform-origin: center center; background: #0b0f14;
+  }
+  #aviso {
+    display: none; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+    z-index: 20; max-width: 92vw; background: rgba(17,23,31,.94); color: #e6ebf1;
+    border: 1px solid #334155; border-radius: 10px; padding: 10px 14px;
+    font-size: 13px; line-height: 1.45; text-align: center;
+  }
+  #aviso button {
+    margin-left: 8px; background: #f5b301; color: #111; border: 0; border-radius: 6px;
+    padding: 3px 10px; font: inherit; font-weight: 650; cursor: pointer;
+  }
+  @media (max-width: 760px) {
+    .bar { height: auto; flex-wrap: wrap; padding: 7px 10px; row-gap: 3px; column-gap: 10px; }
+    .bar .titulo { display: none; }
+    .bar .credito { order: 5; flex-basis: 100%; margin-left: 0; font-size: 11px; white-space: normal; }
+    .bar button { margin-left: auto; }
+  }
+  @media (max-width: 760px) and (orientation: portrait) {
+    #aviso.mostrar { display: block; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="back" href="../../">← Portfólio</a>
+  <span class="titulo">Torre de Controle 3D · Rotas</span>
+  <span class="selo">demonstração pública com dados fictícios</span>
+  <span class="credito">Visual: Mayke Ribeiro (Exys) · Modelo, DAX/JSON e lógica: André Medrado</span>
+  <button id="tela-cheia" type="button" title="Abrir em tela cheia">Tela cheia</button>
+</header>
+
+<main id="palco">
+  <iframe id="quadro" src="visual.html" title="Torre de Controle 3D · Rotas (visual customizado do Power BI, dados fictícios)"></iframe>
+</main>
+
+<div id="aviso" role="note">
+  Painel desenhado para tela larga (1920×1080). Gire o celular ou use a tela cheia e o zoom para explorar.
+  <button id="aviso-fechar" type="button">Entendi</button>
+</div>
+
+<script>
+  var quadro = document.getElementById("quadro");
+  var palco = document.getElementById("palco");
+  function ajustar() {
+    var escala = Math.min(palco.clientWidth / 1920, palco.clientHeight / 1038);
+    quadro.style.transform =
+      "translate(-50%, -50%) scale(" + escala + ")";
+  }
+  window.addEventListener("resize", ajustar);
+  ajustar();
+
+  document.getElementById("tela-cheia").addEventListener("click", function () {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(function () {});
+  });
+
+  var aviso = document.getElementById("aviso");
+  aviso.classList.add("mostrar");
+  document.getElementById("aviso-fechar").addEventListener("click", function () {
+    aviso.classList.remove("mostrar");
+  });
+</script>
+</body>
+</html>

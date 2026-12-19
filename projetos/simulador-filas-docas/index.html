@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de filas e docas — André Medrado</title>
+<meta name="description" content="Dimensionamento de docas de um centro de distribuição com teoria das filas, simulação de Monte Carlo e validação analítica M/M/c (Erlang C). Dados fictícios.">
+<!-- Tipografia do portfólio (Archivo / IBM Plex Mono) com fallback de sistema: sem requisições externas. -->
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#conteudo">Pular para o simulador</a>
+
+<header class="topbar">
+  <a class="back-link" href="../../"><span aria-hidden="true">←</span> Voltar ao portfólio</a>
+  <p class="topbar__meta"><span>Projeto 01</span><span class="topbar__sep" aria-hidden="true">/</span><span>Engenharia de produção · Logística e BI</span></p>
+  <p class="badge badge--ficticio">Dados fictícios</p>
+</header>
+
+<main id="conteudo" class="page">
+  <section class="hero" aria-labelledby="titulo">
+    <p class="eyebrow">Teoria das filas · Monte Carlo</p>
+    <h1 id="titulo">Quantas docas um CD precisa para o caminhão não esperar?</h1>
+    <p class="hero__lead">Simulador de eventos discretos que dimensiona docas de descarga a partir de três forças que brigam entre si: ritmo de chegada, tempo de descarga e variabilidade. Ajuste os parâmetros, rode a simulação e confira o resultado contra as fórmulas analíticas M/M/c.</p>
+    <dl class="hero__facts">
+      <div><dt>Modelo</dt><dd>M/G/c — chegadas de Poisson, descarga gama</dd></div>
+      <div><dt>Método</dt><dd>Monte Carlo no navegador, semente fixa</dd></div>
+      <div><dt>Validação</dt><dd>Erlang C quando CV = 1 (exponencial)</dd></div>
+    </dl>
+  </section>
+
+  <div class="layout">
+    <!-- ============ 01 PARÂMETROS ============ -->
+    <section class="panel panel--controls" aria-labelledby="h-parametros">
+      <header class="panel__head">
+        <span class="panel__num" aria-hidden="true">01</span>
+        <div>
+          <h2 id="h-parametros">Parâmetros da operação</h2>
+          <p>Valores fictícios de um CD de médio porte. Arraste ou digite.</p>
+        </div>
+      </header>
+
+      <form id="form-parametros" novalidate>
+        <fieldset>
+          <legend>Demanda e atendimento</legend>
+
+          <div class="field">
+            <div class="field__row">
+              <label for="in-lambda">Chegadas de caminhões</label>
+              <span class="field__value"><input id="num-lambda" type="number" min="1" max="20" step="0.5" value="6" inputmode="decimal" aria-label="Chegadas por hora (número)"> <span class="unit">/hora</span></span>
+            </div>
+            <input id="in-lambda" type="range" min="1" max="20" step="0.5" value="6">
+            <p class="field__hint">Processo de Poisson: chegadas independentes, sem agendamento.</p>
+          </div>
+
+          <div class="field">
+            <div class="field__row">
+              <label for="in-tempo">Tempo médio de descarga</label>
+              <span class="field__value"><input id="num-tempo" type="number" min="15" max="120" step="5" value="45" inputmode="numeric" aria-label="Tempo médio de descarga em minutos (número)"> <span class="unit">min</span></span>
+            </div>
+            <input id="in-tempo" type="range" min="15" max="120" step="5" value="45">
+            <p class="field__hint">Tempo com <strong>1 equipe por doca</strong>, do encosto à liberação.</p>
+          </div>
+
+          <div class="field">
+            <div class="field__row">
+              <label for="in-equipes">Equipes por doca</label>
+              <span class="field__value"><input id="num-equipes" type="number" min="1" max="4" step="1" value="2" inputmode="numeric" aria-label="Equipes por doca (número)"> <span class="unit">equipes</span></span>
+            </div>
+            <input id="in-equipes" type="range" min="1" max="4" step="1" value="2">
+            <p class="field__hint">Retorno decrescente: 1→×1,00 · 2→×1,55 · 3→×2,00 · 4→×2,35 de velocidade. <span id="hint-tempo-efetivo" class="field__derived"></span></p>
+          </div>
+
+          <div class="field">
+            <div class="field__row">
+              <label for="in-docas">Número de docas</label>
+              <span class="field__value"><input id="num-docas" type="number" min="1" max="14" step="1" value="4" inputmode="numeric" aria-label="Número de docas (número)"> <span class="unit">docas</span></span>
+            </div>
+            <input id="in-docas" type="range" min="1" max="14" step="1" value="4">
+            <p class="field__hint">Docas idênticas, fila única, ordem de chegada (FCFS).</p>
+          </div>
+
+          <div class="field">
+            <div class="field__row">
+              <label for="in-cv">Variabilidade da descarga (CV)</label>
+              <span class="field__value"><input id="num-cv" type="number" min="0.25" max="2" step="0.05" value="1" inputmode="decimal" aria-label="Coeficiente de variação (número)"></span>
+            </div>
+            <input id="in-cv" type="range" min="0.25" max="2" step="0.05" value="1">
+            <p class="field__hint">CV = desvio ÷ média. CV = 1 é o caso exponencial (validável por Erlang C); abaixo, descarga padronizada; acima, operação instável.</p>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Turno, meta e custos</legend>
+          <div class="field-grid">
+            <div class="field field--compact">
+              <label for="in-turno">Turno animado</label>
+              <select id="in-turno">
+                <option value="8">8 horas</option>
+                <option value="12" selected>12 horas</option>
+                <option value="16">16 horas</option>
+              </select>
+            </div>
+            <div class="field field--compact">
+              <label for="in-meta">Meta de espera P95</label>
+              <span class="field__value field__value--block"><input id="in-meta" type="number" min="5" max="240" step="5" value="30" inputmode="numeric"> <span class="unit">min</span></span>
+            </div>
+            <div class="field field--compact">
+              <label for="in-custo-espera">Custo da espera</label>
+              <span class="field__value field__value--block"><span class="unit">R$</span> <input id="in-custo-espera" type="number" min="0" max="2000" step="10" value="180" inputmode="numeric"> <span class="unit">/cam.-h</span></span>
+            </div>
+            <div class="field field--compact">
+              <label for="in-custo-doca">Custo da doca aberta</label>
+              <span class="field__value field__value--block"><span class="unit">R$</span> <input id="in-custo-doca" type="number" min="0" max="2000" step="5" value="95" inputmode="numeric"> <span class="unit">/doca-h</span></span>
+            </div>
+          </div>
+          <p class="field__hint">Premissas editáveis e fictícias: espera inclui motorista, veículo parado e risco de estadia; doca aberta inclui estrutura, equipamento e equipes do turno.</p>
+        </fieldset>
+
+        <button class="btn btn--primary btn--block" type="submit" id="btn-rodar">Rodar simulação</button>
+        <p class="run-note" id="run-note" role="status">40 réplicas × 1.000 h simuladas, 100 h de aquecimento descartadas por réplica.</p>
+      </form>
+    </section>
+
+    <!-- ============ 02 RESULTADOS ============ -->
+    <div class="layout__main">
+      <section class="panel" aria-labelledby="h-resultados">
+        <header class="panel__head">
+          <span class="panel__num" aria-hidden="true">02</span>
+          <div>
+            <h2 id="h-resultados">Resultado do cenário</h2>
+            <p id="resumo-cenario">—</p>
+          </div>
+          <p class="badge" id="badge-estabilidade">—</p>
+        </header>
+
+        <div class="alert" id="alerta-instavel" hidden>
+          <strong>Sistema instável (ρ ≥ 1).</strong> As chegadas superam a capacidade das docas: a fila cresce sem limite e os indicadores abaixo refletem apenas o horizonte simulado. Aumente docas ou equipes.
+        </div>
+
+        <ul class="kpi-grid" id="kpi-grid">
+          <li class="kpi"><span class="kpi__label">Utilização das docas (ρ)</span><strong class="kpi__value" id="kpi-util">—</strong><span class="kpi__sub" id="kpi-util-sub">—</span></li>
+          <li class="kpi"><span class="kpi__label">Espera média na fila</span><strong class="kpi__value" id="kpi-espera">—</strong><span class="kpi__sub">por caminhão, até encostar</span></li>
+          <li class="kpi kpi--accent"><span class="kpi__label">Espera P95</span><strong class="kpi__value" id="kpi-p95">—</strong><span class="kpi__sub" id="kpi-p95-sub">—</span></li>
+          <li class="kpi"><span class="kpi__label">Probabilidade de esperar</span><strong class="kpi__value" id="kpi-pespera">—</strong><span class="kpi__sub">chegar e encontrar todas ocupadas</span></li>
+          <li class="kpi"><span class="kpi__label">Fila média</span><strong class="kpi__value" id="kpi-fila">—</strong><span class="kpi__sub" id="kpi-fila-sub">—</span></li>
+          <li class="kpi"><span class="kpi__label">Tempo total no CD</span><strong class="kpi__value" id="kpi-total">—</strong><span class="kpi__sub">espera + descarga, em média</span></li>
+        </ul>
+
+        <div class="costs" aria-labelledby="h-custos">
+          <h3 id="h-custos">Custo por turno: espera × doca ociosa</h3>
+          <div class="cost-bar" role="img" id="cost-bar" aria-label="—">
+            <span class="cost-bar__espera" id="cost-bar-espera"></span>
+            <span class="cost-bar__doca" id="cost-bar-doca"></span>
+          </div>
+          <dl class="cost-legend">
+            <div><dt><span class="swatch swatch--espera" aria-hidden="true"></span>Custo de espera</dt><dd id="custo-espera">—</dd></div>
+            <div><dt><span class="swatch swatch--doca" aria-hidden="true"></span>Docas abertas <span class="cost-legend__note" id="custo-ociosa"></span></dt><dd id="custo-doca">—</dd></div>
+            <div class="cost-legend__total"><dt>Total relevante</dt><dd id="custo-total">—</dd></div>
+          </dl>
+          <p class="panel__note">O custo de doca ociosa é a parcela das docas abertas sem atendimento: (1 − ρ) × custo das docas. Ele não é somado de novo ao total — é o preço da folga que compra espera menor.</p>
+        </div>
+      </section>
+
+      <!-- ============ 03 ANIMAÇÃO ============ -->
+      <section class="panel" aria-labelledby="h-animacao">
+        <header class="panel__head">
+          <span class="panel__num" aria-hidden="true">03</span>
+          <div>
+            <h2 id="h-animacao">Um turno no pátio</h2>
+            <p>Uma réplica do turno, caminhão a caminhão: chegada, fila, encosto e descarga.</p>
+          </div>
+        </header>
+
+        <div class="stage">
+          <canvas id="canvas-patio" role="img" aria-label="Animação do pátio: caminhões chegam pela esquerda, aguardam na fila e encostam nas docas à direita."></canvas>
+          <p class="stage__clock"><span id="relogio-turno">00:00</span> <span class="stage__clock-sub" id="estado-patio">—</span></p>
+        </div>
+
+        <div class="transport">
+          <button class="btn btn--primary" type="button" id="btn-play" aria-pressed="false">Pausar</button>
+          <button class="btn" type="button" id="btn-reiniciar">Reiniciar turno</button>
+          <div class="transport__speed" role="group" aria-label="Velocidade da animação">
+            <span class="transport__label" id="label-velocidade">Velocidade</span>
+            <button class="btn btn--chip" type="button" data-speed="5" aria-pressed="false">5 min/s</button>
+            <button class="btn btn--chip" type="button" data-speed="15" aria-pressed="true">15 min/s</button>
+            <button class="btn btn--chip" type="button" data-speed="30" aria-pressed="false">30 min/s</button>
+            <button class="btn btn--chip" type="button" data-speed="60" aria-pressed="false">60 min/s</button>
+          </div>
+        </div>
+        <label class="scrub">
+          <span class="scrub__label">Posição no turno</span>
+          <input id="in-scrub" type="range" min="0" max="720" step="1" value="0">
+        </label>
+
+        <figure class="chart">
+          <figcaption>Fila ao longo do turno <span class="chart__note">(caminhões aguardando, mesma réplica da animação)</span></figcaption>
+          <canvas id="canvas-fila" role="img" aria-label="Gráfico da fila ao longo do turno."></canvas>
+          <p class="chart__summary" id="fila-resumo">—</p>
+        </figure>
+      </section>
+
+      <!-- ============ 04 COMPARAÇÃO ============ -->
+      <section class="panel" aria-labelledby="h-comparacao">
+        <header class="panel__head">
+          <span class="panel__num" aria-hidden="true">04</span>
+          <div>
+            <h2 id="h-comparacao">Comparar cenários</h2>
+            <p>Mesma demanda e mesma semente; muda só o número de docas do cenário B.</p>
+          </div>
+        </header>
+        <div class="compare-controls">
+          <label for="in-docas-b">Docas no cenário B</label>
+          <span class="field__value"><input id="in-docas-b" type="number" min="1" max="16" step="1" value="5" inputmode="numeric"> <span class="unit">docas</span></span>
+          <button class="btn" type="button" id="btn-mais-uma">Usar +1 doca</button>
+          <button class="btn btn--primary" type="button" id="btn-comparar">Comparar</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="tabela-comparacao">
+            <caption class="visually-hidden">Comparação lado a lado entre o cenário atual (A) e o cenário B</caption>
+            <thead><tr><th scope="col">Indicador</th><th scope="col" id="th-a">A — atual</th><th scope="col" id="th-b">B</th><th scope="col">Diferença</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="panel__note" id="comparacao-leitura">—</p>
+      </section>
+
+      <!-- ============ 05 RECOMENDAÇÃO ============ -->
+      <section class="panel" aria-labelledby="h-recomendacao">
+        <header class="panel__head">
+          <span class="panel__num" aria-hidden="true">05</span>
+          <div>
+            <h2 id="h-recomendacao">Recomendação de dimensionamento</h2>
+            <p>Varredura simulada de docas vizinhas, com os demais parâmetros fixos.</p>
+          </div>
+        </header>
+        <div class="recommendation" id="recomendacao">—</div>
+        <div class="table-wrap">
+          <table class="table" id="tabela-varredura">
+            <caption class="visually-hidden">Varredura de número de docas: utilização, espera P95 e custo total por turno</caption>
+            <thead><tr><th scope="col">Docas</th><th scope="col">Utilização</th><th scope="col">Espera média</th><th scope="col">Espera P95</th><th scope="col">Custo/turno</th><th scope="col">Leitura</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="panel__note">A varredura usa réplicas mais curtas (16 × 600 h) que o cenário principal; trate diferenças de poucos por cento como empate técnico e confirme a escolha rodando o cenário completo.</p>
+      </section>
+
+      <!-- ============ 06 VALIDAÇÃO ============ -->
+      <section class="panel" aria-labelledby="h-validacao">
+        <header class="panel__head">
+          <span class="panel__num" aria-hidden="true">06</span>
+          <div>
+            <h2 id="h-validacao">Validação contra M/M/c (Erlang C)</h2>
+            <p id="validacao-intro">Com CV = 1 a descarga é exponencial e o sistema vira M/M/c, que tem solução analítica fechada. Se a simulação estiver certa, os dois lados têm de concordar.</p>
+          </div>
+          <button class="btn" type="button" id="btn-cv1" hidden>Ajustar CV = 1</button>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="tabela-validacao">
+            <caption class="visually-hidden">Conferência numérica entre a simulação de Monte Carlo e as fórmulas analíticas M/M/c</caption>
+            <thead><tr><th scope="col">Grandeza</th><th scope="col">Simulação</th><th scope="col">Analítico (Erlang C)</th><th scope="col">Diferença</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="panel__note" id="validacao-leitura">—</p>
+        <details class="formulas">
+          <summary>Fórmulas utilizadas</summary>
+          <ul>
+            <li>Carga oferecida <code>a = λ/μ</code> e utilização <code>ρ = a/c</code>, com <code>μ = 60 ÷ tempo efetivo de descarga</code>.</li>
+            <li>Probabilidade de esperar (Erlang C): <code>P<sub>w</sub> = [a<sup>c</sup>/c! · 1/(1−ρ)] ÷ [Σ<sub>k=0</sub><sup>c−1</sup> a<sup>k</sup>/k! + a<sup>c</sup>/c! · 1/(1−ρ)]</code>.</li>
+            <li>Fila média <code>L<sub>q</sub> = P<sub>w</sub> · ρ/(1−ρ)</code>; espera média <code>W<sub>q</sub> = L<sub>q</sub>/λ</code> (lei de Little).</li>
+            <li>Percentil da espera: <code>P(W<sub>q</sub> &gt; t) = P<sub>w</sub> · e<sup>−(cμ−λ)t</sup></code>, invertido para t no P95.</li>
+            <li>Fora do caso exponencial, a descarga segue distribuição gama com forma <code>k = 1/CV²</code> — que em CV = 1 se reduz exatamente à exponencial.</li>
+          </ul>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ 07 MÉTODO ============ -->
+  <section class="panel panel--method" aria-labelledby="h-metodo">
+    <header class="panel__head">
+      <span class="panel__num" aria-hidden="true">07</span>
+      <div>
+        <h2 id="h-metodo">Método, premissas e limitações</h2>
+        <p>O que este modelo é — e o que ele não promete.</p>
+      </div>
+    </header>
+    <div class="method-grid">
+      <div>
+        <h3>Como funciona</h3>
+        <p>Cada caminhão é um evento: sorteia-se o instante de chegada (intervalos exponenciais, taxa λ) e o tempo de descarga (gama com a média e o CV escolhidos). O caminhão encosta na primeira doca livre ou entra na fila única, em ordem de chegada. Repetir isso por milhares de horas simuladas — Monte Carlo — transforma premissas em distribuição de espera, não só em média.</p>
+        <p>Equipes adicionais aceleram a descarga com retorno decrescente (×1,00 / ×1,55 / ×2,00 / ×2,35 para 1–4 equipes por doca), porque doca, empilhadeira e conferência viram gargalo. É uma premissa declarada do modelo, não uma medição.</p>
+      </div>
+      <div>
+        <h3>Premissas</h3>
+        <ul>
+          <li>Chegadas de Poisson com taxa constante: sem agendamento, sem pico de fim de turno, sem sazonalidade.</li>
+          <li>Docas idênticas, fila única FCFS, sem prioridade por carga ou transportadora.</li>
+          <li>Ninguém desiste da fila e não há limite físico de pátio.</li>
+          <li>Custos lineares por hora de espera e por doca aberta, nos valores editáveis acima.</li>
+          <li>Indicadores de regime permanente: aquecimento descartado; o turno animado, ao contrário, começa vazio.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Limitações honestas</h3>
+        <ul>
+          <li>Na prática, agendamento de janelas muda o processo de chegada — e costuma valer mais que uma doca extra. Este modelo não captura isso.</li>
+          <li>Tempo de descarga real depende de carga, paletização e avaria; um CV único resume mal essa mistura.</li>
+          <li>Equipes compartilhadas entre docas, pausas e troca de turno ficam fora; aqui cada doca tem suas equipes o tempo todo.</li>
+          <li>Os números são fictícios e servem para comparar cenários entre si, não para prometer espera de uma operação real.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Por que este problema</h3>
+        <p>Tempo de espera para descarga é um dos indicadores que atravessam a experiência do André em logística: é onde custo de transporte, nível de serviço e dimensionamento físico se encontram. Este projeto isola esse recorte — quantas docas, com quantas equipes, para qual espera — e o trata com o ferramental clássico da engenharia de produção: teoria das filas para entender, simulação para decidir sob variabilidade.</p>
+        <p class="method__sign">— André Medrado, engenheiro de produção · logística e BI</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>Simulador de filas e docas · Projeto 01 do pacote de engenharia · Todos os dados são fictícios e gerados no seu navegador.</p>
+    <a class="back-link" href="../../"><span aria-hidden="true">←</span> Voltar ao portfólio</a>
+  </footer>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>

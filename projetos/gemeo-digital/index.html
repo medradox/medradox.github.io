@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gêmeo Digital do Armazém — visual Power BI clicável | André Medrado</title>
+<meta name="description" content="O visual customizado Gêmeo Digital do Armazém, criado por André Medrado para Power BI (TypeScript + Three.js), rodando no navegador com dados 100% fictícios: CD 3D, KPIs, fluxo do pedido e empilhadeiras.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gêmeo Digital do Armazém — André Medrado">
+<meta property="og:description" content="Visual customizado de Power BI hospedado e clicável, com demonstração pública em dados fictícios.">
+<meta property="og:locale" content="pt_BR">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="visual.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #09090b; color: #f7f7f9;
+    font-family: "Manrope", "Segoe UI", Arial, sans-serif; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  .barra { flex: 0 0 auto; display: flex; align-items: center; gap: 16px;
+    padding: 8px 16px; background: #101014; border-bottom: 1px solid #26262e;
+    font-size: 13px; flex-wrap: wrap; }
+  .barra a { color: #b8c0ff; text-decoration: none; font-weight: 700; white-space: nowrap; }
+  .barra a:hover, .barra a:focus-visible { text-decoration: underline; }
+  .barra .titulo { font-weight: 800; white-space: nowrap; }
+  .selo { background: #2a1912; color: #ffb59a; border: 1px solid #5a3423;
+    border-radius: 999px; padding: 2px 10px; font-weight: 700; white-space: nowrap; }
+  .barra .credito { margin-left: auto; color: #9797a4; white-space: nowrap; }
+  #palco-wrap { flex: 1 1 auto; position: relative; overflow: hidden; }
+  /* página do relatório: 1920x1080, escalada para caber na janela */
+  #palco { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
+    transform-origin: center center; background: #09090b; }
+  #visual, #visual .cv { width: 100%; height: 100%; }
+  .aviso-celular { display: none; }
+  @media (max-width: 700px) and (orientation: portrait) {
+    .aviso-celular { display: block; position: fixed; left: 12px; right: 12px;
+      bottom: 12px; z-index: 50; background: rgba(16,16,20,.92);
+      border: 1px solid #3a3a46; border-radius: 12px; padding: 10px 14px;
+      font-size: 13px; color: #e8e8ee; text-align: center; }
+    .barra .credito { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="barra">
+  <a href="../../">← Voltar ao portfólio</a>
+  <span class="titulo">Gêmeo Digital do Armazém</span>
+  <span class="selo">demonstração pública com dados fictícios</span>
+  <span class="credito">Visual, modelo e DAX/JSON: André Medrado</span>
+</header>
+
+<main id="palco-wrap" aria-label="Visual Gêmeo Digital do Armazém em tela cheia">
+  <div id="palco"><div id="visual"></div></div>
+</main>
+<p class="aviso-celular">Dica: gire o celular ou use o zoom — o painel foi desenhado para tela larga (1920×1080).</p>
+
+<script src="dados.js"></script>
+<script>window.powerbi = window.powerbi || {}; /* o bundle registra o plugin em window.powerbi.visuals.plugins */</script>
+<script src="visual.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ---- palco 1920x1080 escalado (como a página do relatório) ----
+  var wrap = document.getElementById("palco-wrap");
+  var palco = document.getElementById("palco");
+  function escalar() {
+    var s = Math.min(wrap.clientWidth / 1920, wrap.clientHeight / 1080);
+    palco.style.transform = "translate(-50%, -50%) scale(" + s + ")";
+  }
+  escalar();
+
+  // ---- host mock fiel ao contrato do Power BI ----
+  var cenarioAtual = "*"; /* filtro salvo no relatório: todos os trimestres */
+  var visual = null;
+
+  function dataView(chave) {
+    var d = window.GEMEO_DADOS.cenario(chave);
+    var painel = d.ids.map(function (_, i) { return i === 0 ? d.painelJson : null; });
+    return {
+      metadata: {
+        columns: [],
+        objects: { cena: { animar: true, nomes: true, escuro: true } }
+      },
+      categorical: {
+        categories: [{ source: { displayName: "endereco_id", roles: { endereco: true } }, values: d.ids }],
+        values: [
+          { source: { displayName: "CV Posicao JSON", roles: { posicao: true } }, values: d.posicoesJson },
+          { source: { displayName: "CV Painel JSON", roles: { painel: true } }, values: painel }
+        ]
+      }
+    };
+  }
+
+  function atualizar(tipo) {
+    visual.update({
+      dataViews: [dataView(cenarioAtual)],
+      viewport: { width: 1920, height: 1080 },
+      type: tipo
+    });
+  }
+
+  var host = {
+    eventService: {
+      renderingStarted: function () {},
+      renderingFinished: function () {},
+      renderingFailed: function (options, reason) { console.error("renderingFailed:", reason); }
+    },
+    hostCapabilities: { allowInteractions: true },
+    createSelectionManager: function () {
+      return {
+        select: function () { return Promise.resolve([]); },
+        clear: function () { return Promise.resolve(); },
+        showContextMenu: function () { return Promise.resolve(); }
+      };
+    },
+    createSelectionIdBuilder: function () {
+      var builder = {
+        withCategory: function () { return builder; },
+        createSelectionId: function () { return { getKey: function () { return ""; } }; }
+      };
+      return builder;
+    },
+    // filtro de trimestre do visual -> troca o conjunto extraído e redesenha,
+    // como o Power BI faria ao reaplicar as medidas DAX
+    applyJsonFilter: function (filter) {
+      var valores = filter && filter.values;
+      if (!valores || !valores.length) cenarioAtual = "4º tri 2026";
+      else if (valores.length > 1) cenarioAtual = "*";
+      else cenarioAtual = valores[0];
+      atualizar(2); // VisualUpdateType.Data
+    }
+  };
+
+  var plugin = window.powerbi && window.powerbi.visuals &&
+    window.powerbi.visuals.plugins.gemeoArmazemAFB59AC44B23490984D62AC8B61D18DD;
+  if (!plugin) {
+    document.getElementById("visual").innerHTML =
+      '<div class="cv-vazio"><b>Gêmeo Digital do Armazém</b><span>Não foi possível carregar o visual.</span></div>';
+    return;
+  }
+
+  visual = plugin.create({ element: document.getElementById("visual"), host: host });
+  atualizar(2); // primeira chamada monta a cena
+
+  var timer = null;
+  window.addEventListener("resize", function () {
+    escalar();
+    clearTimeout(timer);
+    timer = setTimeout(function () { atualizar(4); }, 150); // VisualUpdateType.Resize
+  });
+})();
+</script>
+</body>
+</html>
