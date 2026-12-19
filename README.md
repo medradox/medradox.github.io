@@ -19,7 +19,7 @@ simulador, o vídeo, a imagem ou o código.
   O visual customizado original (Mayke Ribeiro/Exys; modelo, DAX/JSON e
   lógica do André) rodando fora do Power BI em tela cheia, com os dados
   fictícios do arquivo: operação, planejamento, otimização e analítica.
-- **Gêmeo Digital do Armazém — visual do Power BI hospedado** em
+- **Projeto de Controle de Armazém de Tintas — visual do Power BI hospedado** em
   [`projetos/gemeo-digital/`](projetos/gemeo-digital/):
   https://medradox.github.io/projetos/gemeo-digital/
   O visual customizado original do André (Three.js) rodando fora do Power BI,
