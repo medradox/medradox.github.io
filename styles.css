@@ -26,7 +26,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; overflow-x: clip; }
+html { scroll-behavior: smooth; overflow-x: clip; scroll-padding-top: 5.5rem; }
 
 body {
   margin: 0;
@@ -389,8 +389,17 @@ h2 { font-size: clamp(2rem, 4.6vw, 3.2rem); font-weight: 800; }
 }
 .capa-tipo-num { font-size: clamp(3.2rem, 8vw, 5.2rem); font-weight: 900; letter-spacing: -0.04em; line-height: 1; color: var(--ambar); font-variant-numeric: tabular-nums; }
 .capa-tipo-linhas { font-family: var(--mono); font-size: 0.85rem; line-height: 1.9; color: var(--texto-suave); padding-bottom: 1.6rem; }
-.capa--video { aspect-ratio: 16 / 10; display: grid; place-items: center; background: var(--fundo-2); }
-.capa--video video { height: 100%; width: auto; max-width: 100%; display: block; background: #000; }
+/* Vídeo vertical 4:5 inteiro, sem corte, no celular e no computador.
+   O selo fica abaixo do player para não cobrir texto nem controles. */
+.capa--video {
+  aspect-ratio: auto; width: min(100%, 26rem); margin-inline: auto;
+  display: flex; flex-direction: column; background: var(--fundo-2);
+}
+.capa--video video {
+  width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: contain;
+  display: block; background: #000;
+}
+.capa--video .capa-selo { position: static; align-self: flex-start; margin: 0.8rem; }
 
 .projeto-corpo { display: flex; flex-direction: column; flex: 1; }
 .projeto-meta {
@@ -575,7 +584,8 @@ html.js-anim [data-reveal].visivel { opacity: 1; transform: translateY(0); }
 }
 .capa-fallback-titulo::after { content: ""; display: block; width: 4.5rem; height: 3px; background: var(--ambar); margin-top: 1rem; }
 @media (max-width: 40rem) {
-  .nome-legenda { font-size: 0.66rem; letter-spacing: 0.05em; }
+  .nome-acoes { flex-wrap: wrap; }
+  .nome-legenda { font-size: 0.66rem; letter-spacing: 0.05em; white-space: normal; }
   .capa-fallback-titulo { font-size: 2rem; }
 }
 @media (max-width: 40rem) {
