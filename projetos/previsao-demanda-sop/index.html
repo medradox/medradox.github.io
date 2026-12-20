@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Previsão de demanda e S&amp;OP, sem complicar — André Medrado</title>
+<meta name="description" content="Quanto vamos vender nos próximos meses — e o que fazer com essa resposta? Três métodos de previsão comparados de verdade, com erro medido, faixa de incerteza e a leitura de S&OP: estoque, capacidade e risco. Dados fictícios, método real.">
+<meta name="theme-color" content="#14161a">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#14161a;--bg-deep:#101216;--surface:#191c21;--raised:#1d2027;--hover:#22262f;
+  --border:#2c313b;--border-strong:#454c5a;--text:#f2ede3;--muted:#c6bfae;--faint:#a49c8a;
+  --accent:#ffb224;--accent-hover:#ffc95e;--accent-pressed:#f0a500;--on-accent:#1a1405;
+  --ok:#3ddc97;--danger:#ff7a66;--danger-bg:#2a1712;--grid:#262b34;
+  --sans:"Archivo","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --serif:"Instrument Serif",Georgia,serif;
+  --gutter:clamp(1rem,4vw,3rem);--max:78rem;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+::selection{background:var(--accent);color:var(--on-accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+.skip-link{position:absolute;left:1rem;top:-4rem;z-index:30;background:var(--accent);color:var(--on-accent);padding:.75rem 1rem;font-weight:700;text-decoration:none;border-radius:8px}
+.skip-link:focus{top:1rem}
+.page{max-width:var(--max);margin:0 auto;padding:0 var(--gutter) 4rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.35);padding:1.5rem}
+.card-title{margin:0 0 1rem;font-size:1rem;font-weight:700}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem var(--gutter);background:rgba(20,22,26,.96);border-bottom:1px solid var(--border)}
+.back-link{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:.5rem .75rem;margin-left:-.75rem;font-weight:600;font-size:.875rem;text-decoration:none;color:var(--text);border-radius:8px;transition:background 120ms,color 120ms}
+.back-link:hover{background:var(--hover);color:var(--accent-hover)}
+.topbar-meta{display:flex;align-items:center;gap:.75rem;margin:0;font-family:var(--mono);font-size:.75rem;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;padding:.25rem .75rem;border-radius:999px;font-family:var(--mono);font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;background:var(--accent);color:var(--on-accent)}
+@media(max-width:560px){.topbar-meta-text{display:none}}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 1rem}
+.hero{padding:3rem 0 2rem}
+h1{font-size:clamp(2rem,5.2vw,3.25rem);line-height:1.12;font-weight:900;margin:0 0 1rem;max-width:22ch}
+.hero-lede{font-size:1.125rem;color:var(--muted);max-width:68ch;margin:0 0 2rem}
+.hero-lede strong{color:var(--text)}
+.answer{display:grid;grid-template-columns:1.2fr 2fr;gap:1.5rem;align-items:stretch}
+.answer-label{font-family:var(--mono);font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 .5rem}
+.answer-value{font-size:clamp(2rem,5vw,3rem);font-weight:900;line-height:1.05;margin:0;color:var(--accent)}
+.answer-unit{display:block;font-size:1rem;font-weight:600;color:var(--muted);margin-top:.35rem}
+.answer-phrase{color:var(--muted);margin:.75rem 0 0;max-width:42ch}
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.kpi{background:var(--raised);border:1px solid var(--border);border-radius:8px;padding:1rem}
+.kpi-label{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:0 0 .35rem}
+.kpi-value{font-size:1.5rem;font-weight:800;margin:0;line-height:1.15}
+.kpi-note{font-size:.82rem;color:var(--muted);margin:.35rem 0 0}
+.guide-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;list-style:none;margin:1.5rem 0 0;padding:0}
+.guide-steps li{display:flex;gap:.75rem;align-items:flex-start;color:var(--muted);font-size:.95rem}
+.guide-steps strong{color:var(--text)}
+.guide-num{flex:0 0 auto;width:1.75rem;height:1.75rem;border:1px solid var(--border-strong);border-radius:999px;display:grid;place-items:center;font-family:var(--mono);font-size:.8rem;color:var(--accent)}
+.hero-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin:2rem 0 0;padding-top:1.5rem;border-top:1px solid var(--border)}
+.hero-facts dt{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.hero-facts dd{margin:.25rem 0 0;font-weight:600}
+.controls{margin:1rem 0 0}
+.controls h2{margin:0 0 .5rem;font-size:1.25rem}
+.controls-intro p{color:var(--muted);margin:0 0 1.5rem;max-width:70ch}
+.controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.control-label{display:block;font-family:var(--mono);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:.5rem}
+.segmented{display:flex;flex-wrap:wrap;gap:.5rem}
+.segmented-btn{min-height:44px;padding:.5rem 1rem;background:var(--raised);color:var(--text);border:1px solid var(--border-strong);border-radius:8px;font-family:var(--sans);font-size:.9rem;font-weight:600;cursor:pointer;transition:background 120ms,color 120ms,border-color 120ms}
+.segmented-btn:hover{background:var(--hover)}
+.segmented-btn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.slider-row{display:flex;align-items:center;gap:1rem;min-height:44px}
+.slider-row input[type=range]{flex:1;accent-color:var(--accent);height:44px;min-width:0}
+.slider-out{font-family:var(--mono);font-weight:600;min-width:4.5rem;text-align:right;color:var(--accent)}
+.control-help{font-size:.85rem;color:var(--muted);margin:.25rem 0 0}
+.section{padding:3rem 0 0}
+.section-head{display:grid;grid-template-columns:auto 1fr;gap:1.5rem;margin-bottom:1.5rem}
+.section-number{font-family:var(--mono);font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:.5rem 0 0;white-space:nowrap}
+.section h2{font-size:clamp(1.5rem,3.4vw,2rem);line-height:1.15;margin:0 0 .5rem}
+.section-sub{color:var(--muted);max-width:72ch;margin:0}
+.section-sub strong{color:var(--text)}
+.chart-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:baseline}
+.chart-legend{display:flex;flex-wrap:wrap;gap:1rem;list-style:none;margin:0 0 1rem;padding:0;font-size:.85rem;color:var(--muted)}
+.chart-legend li{display:flex;align-items:center;gap:.45rem}
+.swatch{width:1.4rem;height:0;border-top:3px solid var(--text);border-radius:2px}
+.swatch--prev{border-top:3px dashed var(--accent)}
+.swatch--faixa{height:.8rem;background:rgba(255,178,36,.22);border:1px solid rgba(255,178,36,.45);border-radius:3px}
+#grafico svg{display:block;width:100%;height:auto}
+.chart-caption,.table-note{font-size:.88rem;color:var(--muted);margin:1rem 0 0}
+.callout{border-left:4px solid var(--accent);background:var(--raised);border-radius:0 8px 8px 0;padding:1rem 1.25rem;margin:0 0 1.5rem;color:var(--muted)}
+.callout strong{color:var(--text)}
+.split{display:grid;grid-template-columns:1.35fr 1fr;gap:1.5rem;align-items:start}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:.6rem .75rem;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+th{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.is-selected td{background:rgba(255,178,36,.08)}
+tr.is-selected td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;padding:.1rem .45rem;border-radius:999px;border:1px solid var(--border-strong);color:var(--muted);margin-left:.4rem;white-space:nowrap}
+.tag--best{color:var(--on-accent);background:var(--ok);border-color:var(--ok);font-weight:600}
+.sop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.sop-card h3{margin:0 0 .25rem;font-size:1rem}
+.sop-q{font-size:.88rem;color:var(--muted);margin:0 0 1rem}
+.sop-value{font-size:1.75rem;font-weight:800;margin:0;line-height:1.1}
+.sop-unit{font-size:.9rem;color:var(--muted);font-weight:600}
+.sop-reading{color:var(--muted);font-size:.92rem;margin:.75rem 0 0}
+.sop-formula{font-family:var(--mono);font-size:.75rem;color:var(--faint);margin:.75rem 0 0;overflow-wrap:anywhere}
+.meter{height:.6rem;background:var(--bg-deep);border:1px solid var(--border);border-radius:999px;margin-top:1rem;overflow:hidden}
+.meter span{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width 200ms}
+.meter span.over{background:var(--danger)}
+.recommendation{margin-top:1.5rem;border-color:var(--accent)}
+.recommendation h3{margin:0 0 .5rem}
+.recommendation p{color:var(--muted);margin:0 0 .75rem;max-width:78ch}
+.recommendation p:last-child{margin-bottom:0}
+.recommendation strong{color:var(--text)}
+.method-notes{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.method-notes p,.method-notes li{color:var(--muted);font-size:.95rem}
+.method-notes ul{margin:0;padding-left:1.2rem}
+.method-notes code{font-family:var(--mono);font-size:.85em;color:var(--accent)}
+.note-serif{font-family:var(--serif);font-style:italic;font-size:1.15rem;color:var(--muted);max-width:62ch}
+footer{margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;color:var(--faint);font-size:.88rem}
+footer a{color:var(--muted)}
+@media(max-width:900px){
+  .answer,.split,.method-notes{grid-template-columns:1fr}
+  .sop-grid{grid-template-columns:1fr}
+  .hero-facts{grid-template-columns:1fr 1fr}
+  .controls-grid{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  table{font-size:.85rem}
+  th,td{padding:.55rem .4rem}
+  th.num{white-space:normal}
+  .kpi-row{grid-template-columns:1fr}
+  .guide-steps{grid-template-columns:1fr}
+  .section-head{grid-template-columns:1fr;gap:.5rem}
+  .card{padding:1.25rem}
+  .hero{padding-top:2rem}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+  <link rel="canonical" href="https://medradox.github.io/projetos/previsao-demanda-sop/">
+</head>
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<header class="topbar">
+  <a class="back-link" href="../../"><span aria-hidden="true">←</span> Voltar ao portfólio</a>
+  <p class="topbar-meta"><span class="badge">Dados fictícios</span><span class="topbar-meta-text">Método real · mesmos números a cada visita</span></p>
+</header>
+
+<main id="conteudo" class="page">
+  <section class="hero" aria-labelledby="titulo">
+    <p class="eyebrow">Projeto · Planejamento de demanda e S&amp;OP</p>
+    <h1 id="titulo">Quanto vamos vender nos próximos meses — e o que fazer com essa resposta?</h1>
+    <p class="hero-lede">
+      Imagine uma empresa que vende um produto de consumo em caixas: vende mais no fim do ano,
+      menos no começo, e cresce um pouco a cada mês. Antes de comprar matéria-prima, montar estoque
+      e reservar capacidade, alguém precisa responder: <strong>quanto vai sair nos próximos meses?</strong>
+      Essa é a <strong>previsão de demanda</strong>. E a reunião que transforma a previsão em decisão —
+      estoque, produção, compras e risco — tem nome: <strong>S&amp;OP</strong>
+      (<em>Sales and Operations Planning</em>, planejamento de vendas e operações).
+      Aqui você troca o método e o cenário, e vê a resposta — e o custo de errar — mudar na hora.
+    </p>
+
+    <div class="answer card" aria-live="polite">
+      <div>
+        <p class="answer-label">A resposta neste cenário <span id="resposta-cenario">· tendência + sazonalidade, 6 meses</span></p>
+        <p class="answer-value"><span id="resposta-total">—</span><span class="answer-unit"> caixas nos próximos <span id="resposta-horizonte">6</span> meses</span></p>
+        <p class="answer-phrase" id="resposta-frase">—</p>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi">
+          <p class="kpi-label">Próximo mês (jan/26)</p>
+          <p class="kpi-value" id="kpi-proximo">—</p>
+          <p class="kpi-note" id="kpi-proximo-nota">—</p>
+        </div>
+        <div class="kpi">
+          <p class="kpi-label">Erro típico do método</p>
+          <p class="kpi-value" id="kpi-mape">—</p>
+          <p class="kpi-note">MAPE no teste com os últimos 6 meses reais da série.</p>
+        </div>
+        <div class="kpi">
+          <p class="kpi-label">Viés (para que lado erra)</p>
+          <p class="kpi-value" id="kpi-vies">—</p>
+          <p class="kpi-note" id="kpi-vies-nota">—</p>
+        </div>
+      </div>
+    </div>
+
+    <ol class="guide-steps" aria-label="Como esta página está organizada">
+      <li><span class="guide-num" aria-hidden="true">1</span><span><strong>A previsão</strong> sobre o histórico, com a faixa de incerteza</span></li>
+      <li><span class="guide-num" aria-hidden="true">2</span><span><strong>Três métodos</strong> disputando, com o erro medido num teste justo</span></li>
+      <li><span class="guide-num" aria-hidden="true">3</span><span><strong>A leitura de S&amp;OP</strong>: estoque, capacidade, risco e recomendação</span></li>
+    </ol>
+
+    <dl class="hero-facts">
+      <div><dt>Produto (fictício)</dt><dd>Caixas de um bem de consumo sazonal</dd></div>
+      <div><dt>Histórico</dt><dd>36 meses · jan/23 a dez/25</dd></div>
+      <div><dt>Capacidade instalada</dt><dd>16.000 caixas/mês</dd></div>
+      <div><dt>Prazo de reposição</dt><dd>2 meses (lead time)</dd></div>
+    </dl>
+  </section>
+
+  <section class="controls card" aria-label="Controles da simulação">
+    <div class="controls-intro">
+      <h2>Experimente: método, horizonte e cenário</h2>
+      <p>Tudo recalcula na hora — gráfico, erros, estoque de segurança e recomendação. Os dois controles de cenário são os ajustes que uma equipe comercial faria na reunião de S&amp;OP (“vai ter campanha”, “o verão vai ser mais forte”).</p>
+    </div>
+    <div class="controls-grid">
+      <div>
+        <span class="control-label" id="label-metodo">Método de previsão</span>
+        <div class="segmented" role="group" aria-labelledby="label-metodo" id="grupo-metodo">
+          <button type="button" class="segmented-btn" data-metodo="mm" aria-pressed="false">Média móvel (3m)</button>
+          <button type="button" class="segmented-btn" data-metodo="hw" aria-pressed="false">Holt-Winters</button>
+          <button type="button" class="segmented-btn is-active" data-metodo="decomp" aria-pressed="true">Tendência + sazonalidade</button>
+        </div>
+        <p class="control-help" id="metodo-ajuda"></p>
+      </div>
+      <div>
+        <span class="control-label" id="label-horizonte">Horizonte</span>
+        <div class="segmented" role="group" aria-labelledby="label-horizonte" id="grupo-horizonte">
+          <button type="button" class="segmented-btn" data-horizonte="3" aria-pressed="false">3 meses</button>
+          <button type="button" class="segmented-btn is-active" data-horizonte="6" aria-pressed="true">6 meses</button>
+          <button type="button" class="segmented-btn" data-horizonte="12" aria-pressed="false">12 meses</button>
+        </div>
+        <p class="control-help">Quanto mais longe, mais larga a faixa de incerteza — é assim na vida real também.</p>
+      </div>
+      <div>
+        <label class="control-label" for="crescimento">Crescimento extra do cenário (ao ano)</label>
+        <div class="slider-row">
+          <input type="range" id="crescimento" min="-10" max="20" step="1" value="0">
+          <output class="slider-out" id="crescimento-out" for="crescimento">0%</output>
+        </div>
+        <p class="control-help">Ajuste de julgamento sobre a previsão estatística: campanha, novo cliente, crise. Entra de forma gradual ao longo do horizonte.</p>
+      </div>
+      <div>
+        <label class="control-label" for="sazonalidade">Força da sazonalidade</label>
+        <div class="slider-row">
+          <input type="range" id="sazonalidade" min="50" max="150" step="5" value="100">
+          <output class="slider-out" id="sazonalidade-out" for="sazonalidade">100%</output>
+        </div>
+        <p class="control-help">Amplifica ou suaviza os picos e vales do ano (dezembro é o pico desta série). 100% é o padrão histórico.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="titulo-previsao">
+    <div class="section-head">
+      <p class="section-number" aria-hidden="true">Passo 1</p>
+      <div>
+        <h2 id="titulo-previsao">O passado, a previsão e o tamanho da dúvida</h2>
+        <p class="section-sub">
+          A linha clara é o que <strong>já aconteceu</strong> em 36 meses: dá para ver o crescimento
+          (tendência) e o sobe-e-desce que se repete todo ano (sazonalidade — dezembro sempre estoura).
+          A linha âmbar tracejada é a <strong>previsão</strong>, e a faixa ao redor dela é a parte mais
+          honesta do gráfico: <strong>previsão sem faixa de incerteza é chute disfarçado</strong>.
+          A faixa aqui é um intervalo de cerca de 80%, calibrado pelo erro que o método cometeu no teste do Passo 2.
+        </p>
+      </div>
+    </div>
+
+    <p class="callout" id="previsao-destaque" aria-live="polite"></p>
+
+    <div class="split">
+      <div class="card">
+        <div class="chart-head">
+          <h3 class="card-title">Demanda mensal: histórico × previsão (caixas/mês)</h3>
+        </div>
+        <ul class="chart-legend">
+          <li><span class="swatch" aria-hidden="true"></span>Histórico (jan/23–dez/25)</li>
+          <li><span class="swatch swatch--prev" aria-hidden="true"></span>Previsão</li>
+          <li><span class="swatch swatch--faixa" aria-hidden="true"></span>Faixa de incerteza (~80%)</li>
+        </ul>
+        <div id="grafico" role="img" aria-label="Gráfico de linha com o histórico de 36 meses e a previsão com faixa de incerteza"></div>
+        <p class="chart-caption" id="grafico-legenda"></p>
+      </div>
+      <div class="card">
+        <h3 class="card-title">A previsão mês a mês</h3>
+        <div class="table-wrap">
+          <table id="tabela-previsao">
+            <thead><tr><th scope="col">Mês</th><th scope="col" class="num">Previsão</th><th scope="col" class="num">Faixa (~80%)</th></tr></thead>
+            <tbody></tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+        <p class="table-note">Planejar pelo número central e proteger-se pela faixa: é exatamente para isso que serve o estoque de segurança do Passo 3.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="titulo-metodos">
+    <div class="section-head">
+      <p class="section-number" aria-hidden="true">Passo 2</p>
+      <div>
+        <h2 id="titulo-metodos">Três métodos disputando — com o erro medido</h2>
+        <p class="section-sub">
+          Como saber se uma previsão é boa? <strong>Escondendo o futuro que já conhecemos.</strong>
+          Aqui, cada método foi treinado só até jun/25 e obrigado a prever jul–dez/25, meses que já
+          “aconteceram” na série. Depois comparamos previsão × realidade. Isso se chama
+          <strong>backtest</strong> (teste retroativo), e é o mínimo de honestidade antes de confiar num número.
+        </p>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <h3 class="card-title">Resultado do teste (prever jul–dez/25 sem ter visto esses meses)</h3>
+        <div class="table-wrap">
+          <table id="tabela-metodos">
+            <thead><tr><th scope="col">Método</th><th scope="col" class="num">MAPE<br>(erro típico)</th><th scope="col" class="num">Viés</th><th scope="col" class="num">RMSE<br>(caixas)</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="table-note" id="metodos-leitura"></p>
+      </div>
+      <div class="card">
+        <h3 class="card-title">O que cada número quer dizer</h3>
+        <ul style="margin:0;padding-left:1.2rem;color:var(--muted)">
+          <li><strong style="color:var(--text)">MAPE</strong> — em média, a previsão errou quantos % do valor real. 3% é ótimo; 15% já atrapalha compras e estoque.</li>
+          <li><strong style="color:var(--text)">Viés</strong> — o erro tem lado? Positivo aqui significa <em>prever abaixo</em> do real (risco de ruptura); negativo, prever acima (estoque parado). Viés persistente é pior que erro aleatório: ele não se cancela.</li>
+          <li><strong style="color:var(--text)">RMSE</strong> — o erro típico em caixas, punindo mais os erros grandes. É ele que dimensiona o estoque de segurança.</li>
+        </ul>
+        <p class="table-note">Repare na média móvel: simples e respeitável como referência, mas ela ignora tendência e sazonalidade — por isso prevê “plano” justamente nos meses de pico, e o viés dela é todo para baixo. Método simples serve de régua: se o método sofisticado não vence a média móvel, não vale a complexidade.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="titulo-sop">
+    <div class="section-head">
+      <p class="section-number" aria-hidden="true">Passo 3</p>
+      <div>
+        <h2 id="titulo-sop">A leitura de S&amp;OP: o que a previsão muda na operação</h2>
+        <p class="section-sub">
+          Previsão boa que não vira decisão é só um gráfico bonito. Na reunião de S&amp;OP, o número
+          (e a faixa dele) responde a três perguntas práticas: <strong>quanto colchão de estoque</strong>
+          manter, <strong>a capacidade aguenta o pico</strong> e <strong>onde está o risco</strong> se a
+          realidade fugir do plano. Troque o método lá em cima e compare: método que erra mais
+          <strong>custa estoque</strong>.
+        </p>
+      </div>
+    </div>
+
+    <div class="sop-grid" aria-live="polite">
+      <article class="card sop-card">
+        <h3>Estoque de segurança</h3>
+        <p class="sop-q">O colchão para não faltar produto enquanto a reposição (2 meses) não chega, com nível de serviço de 95%.</p>
+        <p class="sop-value"><span id="sop-estoque">—</span> <span class="sop-unit">caixas</span></p>
+        <p class="sop-reading" id="sop-estoque-leitura"></p>
+        <p class="sop-formula" id="sop-estoque-formula"></p>
+      </article>
+      <article class="card sop-card">
+        <h3>Capacidade no pico</h3>
+        <p class="sop-q">O mês mais forte do horizonte contra a capacidade instalada de 16.000 caixas/mês.</p>
+        <p class="sop-value"><span id="sop-capacidade">—</span> <span class="sop-unit" id="sop-capacidade-unidade"></span></p>
+        <div class="meter" aria-hidden="true"><span id="sop-capacidade-barra" style="width:0%"></span></div>
+        <p class="sop-reading" id="sop-capacidade-leitura"></p>
+        <p class="sop-formula" id="sop-capacidade-formula"></p>
+      </article>
+      <article class="card sop-card">
+        <h3>Risco do plano</h3>
+        <p class="sop-q">Se a demanda vier no topo da faixa de incerteza, quanto falta — e o viés do método ajuda ou atrapalha?</p>
+        <p class="sop-value"><span id="sop-risco">—</span> <span class="sop-unit" id="sop-risco-unidade"></span></p>
+        <p class="sop-reading" id="sop-risco-leitura"></p>
+        <p class="sop-formula" id="sop-risco-formula"></p>
+      </article>
+    </div>
+
+    <div class="card recommendation" aria-live="polite">
+      <h3>Recomendação para a reunião de S&amp;OP</h3>
+      <div id="recomendacao"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="titulo-metodo">
+    <div class="section-head">
+      <p class="section-number" aria-hidden="true">Bastidores</p>
+      <div>
+        <h2 id="titulo-metodo">Como isto foi calculado (para quem é da área)</h2>
+        <p class="section-sub">Dados fictícios gerados com semente fixa — os mesmos números a cada visita — mas nenhum número da página é ilustrativo: tudo é calculado no seu navegador a partir da série, e conferido fora dele.</p>
+      </div>
+    </div>
+    <div class="method-notes">
+      <div class="card">
+        <h3 class="card-title">A série e os métodos</h3>
+        <ul>
+          <li>Série mensal de 36 meses: base de 10.000 caixas, tendência de +0,8%/mês, índices sazonais fixos (dezembro = 1,26; fevereiro = 0,84) e ruído pseudoaleatório com semente fixa (mulberry32, semente 20261220), arredondado a caixas inteiras.</li>
+          <li><strong style="color:var(--text)">Média móvel:</strong> média dos últimos 3 meses, repetida no horizonte — a régua ingênua.</li>
+          <li><strong style="color:var(--text)">Holt-Winters aditivo</strong> (simplificado): nível, tendência e sazonalidade atualizados mês a mês, com α=0,35, β=0,08, γ=0,25 e inicialização pelo primeiro ano.</li>
+          <li><strong style="color:var(--text)">Tendência + sazonalidade:</strong> decomposição clássica — índices sazonais pela razão à média móvel centrada de 12 meses, regressão linear (OLS) sobre a série dessazonalizada e recomposição multiplicativa.</li>
+          <li>Cenário: crescimento extra entra como <code>(1+g)^(h/12)</code>; força da sazonalidade escala o desvio do índice do mês em relação a 1.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Erro, faixa e S&amp;OP</h3>
+        <ul>
+          <li>Backtest com holdout dos últimos 6 meses (treino até jun/25): MAPE, viés médio percentual (positivo = subprevisão) e RMSE.</li>
+          <li>Faixa de ~80%: previsão ± 1,28 × (RMSE relativo do backtest) × √h — a incerteza cresce com a raiz do horizonte.</li>
+          <li>Estoque de segurança: <code>z(95%) × RMSE × √lead time</code>, com z=1,645 e lead time de 2 meses. Simplificação assumida: usa o RMSE do backtest como desvio do erro de previsão.</li>
+          <li>Limitações honestas: um único produto agregado (na prática, prevê-se por família/SKU e reconcilia-se), sem preço, promoção ou ruptura no histórico — e histórico com ruptura subestima a demanda real. O ajuste de julgamento entra pelos controles de cenário, registrado e visível, nunca escondido dentro do modelo.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note-serif" style="margin-top:2rem">“Na prática, a briga da reunião de S&amp;OP raramente é sobre o método: é sobre quem assina o ajuste de cenário. Por isso aqui ele é um controle visível, com número — e não um dedo na balança dentro da planilha.”</p>
+  </section>
+
+  <footer>
+    <span>André Medrado · Logística, dados e BI</span>
+    <a href="../../">← Voltar ao portfólio</a>
+    <span>Dados fictícios, método real.</span>
+  </footer>
+</main>
+
+<script>
+"use strict";
+/* ===== Série fictícia com semente fixa (idêntica à conferência em Python) ===== */
+function mulberry32(seed){
+  let state = seed >>> 0;
+  return function(){
+    state = (state + 0x6D2B79F5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1) >>> 0;
+    t = (t ^ (t + (Math.imul(t ^ (t >>> 7), t | 61) >>> 0))) >>> 0;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const SEASONAL_TRUE = [0.86,0.84,0.92,0.96,0.99,1.03,1.06,1.04,1.00,1.05,1.13,1.26];
+const HIST = (() => {
+  const rnd = mulberry32(20261220), y = [];
+  for (let t = 0; t < 36; t++){
+    const base = 10000 * Math.pow(1.008, t);
+    const noise = ((rnd() + rnd() + rnd()) / 3 - 0.5) * 2;
+    y.push(Math.round(base * SEASONAL_TRUE[t % 12] * (1 + noise * 0.08)));
+  }
+  return y;
+})();
+const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+function rotuloMes(t){ return MESES[t % 12] + "/" + String(23 + Math.floor(t / 12)); } // t=0 -> jan/23
+const CAPACIDADE = 16000, LEAD_TIME = 2, Z95 = 1.645;
+
+/* ===== Métodos ===== */
+function mediaMovel(train, h){
+  const m = (train[train.length-1] + train[train.length-2] + train[train.length-3]) / 3;
+  return Array.from({length:h}, () => m);
+}
+function holtWinters(train, h, alpha=0.35, beta=0.08, gamma=0.25, m=12){
+  let L = train.slice(0,m).reduce((a,b)=>a+b,0) / m;
+  let T = (train.slice(m,2*m).reduce((a,b)=>a+b,0) / m - L) / m;
+  const S = train.slice(0,m).map(v => v - L);
+  for (let t = m; t < train.length; t++){
+    const s = S[t-m], prevL = L;
+    L = alpha * (train[t] - s) + (1-alpha) * (L + T);
+    T = beta * (L - prevL) + (1-beta) * T;
+    S.push(gamma * (train[t] - L) + (1-gamma) * s);
+  }
+  const n = train.length;
+  return Array.from({length:h}, (_,i) => { const k = i+1; return L + k*T + S[n-m+((k-1)%m)]; });
+}
+function decomposicao(train, h, m=12){
+  const n = train.length, ratios = Array.from({length:m}, () => []);
+  for (let t = 6; t < n-6; t++){
+    let soma = 0.5*train[t-6] + 0.5*train[t+6];
+    for (let i = t-5; i <= t+5; i++) soma += train[i];
+    ratios[t % m].push(train[t] / (soma/12));
+  }
+  let idx = ratios.map(r => r.length ? r.reduce((a,b)=>a+b,0)/r.length : 1);
+  const norm = idx.reduce((a,b)=>a+b,0)/m;
+  idx = idx.map(v => v/norm);
+  const deseas = train.map((v,t) => v / idx[t % m]);
+  const mt = (n-1)/2, my = deseas.reduce((a,b)=>a+b,0)/n;
+  let num = 0, den = 0;
+  for (let t = 0; t < n; t++){ num += (t-mt)*(deseas[t]-my); den += (t-mt)*(t-mt); }
+  const b = num/den, a = my - b*mt;
+  const fc = Array.from({length:h}, (_,i) => { const t = n+i; return (a + b*t) * idx[t % m]; });
+  return { fc, idx, a, b };
+}
+const METODOS = {
+  mm:     { nome:"Média móvel (3m)", curto:"média móvel",
+            ajuda:"A régua ingênua: repete a média dos últimos 3 meses. Não enxerga tendência nem o pico de dezembro.",
+            prever:(tr,h) => mediaMovel(tr,h) },
+  hw:     { nome:"Holt-Winters", curto:"Holt-Winters",
+            ajuda:"Suavização exponencial com nível, tendência e sazonalidade: aprende com os meses recentes, pesando mais o que é novo.",
+            prever:(tr,h) => holtWinters(tr,h) },
+  decomp: { nome:"Tendência + sazonalidade", curto:"tendência + sazonalidade",
+            ajuda:"Decomposição clássica: separa o índice de cada mês, ajusta a reta de tendência na série limpa e recompõe os dois.",
+            prever:(tr,h) => decomposicao(tr,h).fc }
+};
+
+/* ===== Backtest (holdout de 6 meses) ===== */
+function backtest(){
+  const hold = 6, train = HIST.slice(0,-hold), actual = HIST.slice(-hold), out = {};
+  for (const [key, m] of Object.entries(METODOS)){
+    const pred = m.prever(train, hold);
+    const errs = actual.map((a,i) => (a - pred[i]) / a);
+    out[key] = {
+      pred,
+      mape: errs.reduce((s,e)=>s+Math.abs(e),0)/hold*100,
+      vies: errs.reduce((s,e)=>s+e,0)/hold*100,
+      rmse: Math.sqrt(actual.reduce((s,a,i)=>s+(a-pred[i])**2,0)/hold),
+      mediaReal: actual.reduce((a,b)=>a+b,0)/hold
+    };
+  }
+  return out;
+}
+const BT = backtest();
+const IDX_SAZONAL = decomposicao(HIST, 1).idx;
+const MELHOR = Object.keys(BT).sort((a,b) => BT[a].mape - BT[b].mape)[0];
+
+/* ===== Estado e formatação ===== */
+const estado = { metodo:"decomp", horizonte:6, crescimento:0, sazonalidade:100 };
+const nf = new Intl.NumberFormat("pt-BR", {maximumFractionDigits:0});
+const fmt = v => nf.format(Math.round(v));
+const fmtPct = (v, casas=1) => v.toLocaleString("pt-BR",{minimumFractionDigits:casas,maximumFractionDigits:casas}) + "%";
+const fmtSinal = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtPct(Math.abs(v));
+
+function previsaoCenario(){
+  const base = METODOS[estado.metodo].prever(HIST, estado.horizonte);
+  const g = estado.crescimento/100, amp = estado.sazonalidade/100;
+  return base.map((v,i) => {
+    const t = HIST.length + i, h = i + 1;
+    const idx = IDX_SAZONAL[t % 12];
+    const fatorSazonal = 1 + (idx - 1) * (amp - 1);
+    return v * fatorSazonal * Math.pow(1 + g, h/12);
+  });
+}
+function faixa(fc){
+  const rel = BT[estado.metodo].rmse / BT[estado.metodo].mediaReal;
+  return fc.map((v,i) => {
+    const margem = 1.28 * rel * Math.sqrt(i+1);
+    return { baixo: v*(1-margem), alto: v*(1+margem), margem };
+  });
+}
+
+/* ===== Gráfico SVG responsivo ===== */
+function desenharGrafico(fc, band){
+  const el = document.getElementById("grafico");
+  const W = Math.max(320, Math.min(920, el.clientWidth || 920));
+  const H = W < 520 ? 320 : 400;
+  const padL = 52, padR = 14, padT = 16, padB = 34;
+  const n = HIST.length + fc.length;
+  const todos = HIST.concat(band.map(b => b.alto), band.map(b => b.baixo));
+  let yMin = Math.min(...todos), yMax = Math.max(...todos);
+  const folga = (yMax - yMin) * 0.08; yMin -= folga; yMax += folga;
+  const x = t => padL + (W - padL - padR) * t / (n - 1);
+  const y = v => padT + (H - padT - padB) * (1 - (v - yMin) / (yMax - yMin));
+  const linha = pts => pts.map((p,i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false">`;
+  // grade horizontal + rótulos Y
+  for (let i = 0; i <= 4; i++){
+    const v = yMin + (yMax - yMin) * i / 4, yy = y(v);
+    s += `<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#262b34" stroke-width="1"/>`;
+    s += `<text x="${padL-8}" y="${yy+4}" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="11" fill="#a49c8a">${(v/1000).toLocaleString("pt-BR",{maximumFractionDigits:0})} mil</text>`;
+  }
+  // faixa de incerteza (inclui o último ponto histórico como âncora)
+  const topo = [[x(HIST.length-1), y(HIST[HIST.length-1])]].concat(band.map((b,i) => [x(HIST.length+i), y(b.alto)]));
+  const basePts = band.map((b,i) => [x(HIST.length+i), y(b.baixo)]).reverse().concat([[x(HIST.length-1), y(HIST[HIST.length-1])]]);
+  s += `<path d="${linha(topo.concat(basePts))} Z" fill="rgba(255,178,36,0.16)" stroke="none"/>`;
+  // divisor histórico/previsão
+  const xd = x(HIST.length - 0.5);
+  s += `<line x1="${xd}" y1="${padT}" x2="${xd}" y2="${H-padB}" stroke="#454c5a" stroke-width="1" stroke-dasharray="3 4"/>`;
+  s += `<text x="${Math.min(xd+6, W-padR-72)}" y="${padT+12}" font-family="IBM Plex Mono,monospace" font-size="11" fill="#ffb224">previsão →</text>`;
+  // histórico
+  s += `<path d="${linha(HIST.map((v,t) => [x(t), y(v)]))}" fill="none" stroke="#f2ede3" stroke-width="2.2" stroke-linejoin="round"/>`;
+  // previsão (ancorada no último histórico)
+  const ptsPrev = [[x(HIST.length-1), y(HIST[HIST.length-1])]].concat(fc.map((v,i) => [x(HIST.length+i), y(v)]));
+  s += `<path d="${linha(ptsPrev)}" fill="none" stroke="#ffb224" stroke-width="2.4" stroke-dasharray="6 4" stroke-linejoin="round"/>`;
+  fc.forEach((v,i) => { s += `<circle cx="${x(HIST.length+i)}" cy="${y(v)}" r="3.2" fill="#14161a" stroke="#ffb224" stroke-width="2"/>`; });
+  // rótulos X: histórico a cada 6 meses (ou 12 no mobile), previsão mês a mês se couber
+  const espacamento = (W - padL - padR) / (n - 1);
+  const passoMin = Math.max(1, Math.ceil(48 / espacamento));
+  const passoHist = [3,6,12].find(p => p >= passoMin) || 12;
+  for (let t = 0; t < HIST.length; t += passoHist)
+    s += `<text x="${x(t)}" y="${H-12}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" fill="#a49c8a">${rotuloMes(t)}</text>`;
+  const passoPrev = passoMin;
+  fc.forEach((v,i) => {
+    if (i % passoPrev) return;
+    const t = HIST.length + i;
+    s += `<text x="${x(t)}" y="${H-12}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" fill="#ffb224">${rotuloMes(t)}</text>`;
+  });
+  s += "</svg>";
+  el.innerHTML = s;
+  el.setAttribute("aria-label",
+    `Gráfico: histórico de jan/23 a dez/25 subindo de cerca de ${fmt(HIST[0])} para ${fmt(HIST[HIST.length-1])} caixas/mês, ` +
+    `com pico todo dezembro. Previsão de ${estado.horizonte} meses pelo método ${METODOS[estado.metodo].curto}, ` +
+    `de ${fmt(fc[0])} a ${fmt(fc[fc.length-1])} caixas/mês, com faixa de incerteza de cerca de 80%. Os valores estão na tabela ao lado.`);
+}
+
+/* ===== Render principal ===== */
+function render(){
+  const fc = previsaoCenario(), band = faixa(fc), bt = BT[estado.metodo];
+  const total = fc.reduce((a,b)=>a+b,0), media = total / fc.length;
+  const pico = Math.max(...fc), iPico = fc.indexOf(pico), rotPico = rotuloMes(HIST.length + iPico);
+
+  // Hero
+  document.getElementById("resposta-cenario").textContent =
+    `· ${METODOS[estado.metodo].curto}, ${estado.horizonte} meses` +
+    (estado.crescimento ? `, cenário ${fmtSinal(estado.crescimento)}/ano` : "") +
+    (estado.sazonalidade !== 100 ? `, sazonalidade a ${estado.sazonalidade}%` : "");
+  document.getElementById("resposta-total").textContent = fmt(total);
+  document.getElementById("resposta-horizonte").textContent = estado.horizonte;
+  document.getElementById("resposta-frase").textContent =
+    `Média de ${fmt(media)} caixas/mês, com pico de ${fmt(pico)} em ${rotPico}. ` +
+    `É esse número — com a faixa de incerteza dele — que alimenta compras, estoque e capacidade.`;
+  document.getElementById("kpi-proximo").textContent = fmt(fc[0]);
+  document.getElementById("kpi-proximo-nota").textContent =
+    `caixas, faixa de ${fmt(band[0].baixo)} a ${fmt(band[0].alto)}.`;
+  document.getElementById("kpi-mape").textContent = fmtPct(bt.mape);
+  document.getElementById("kpi-vies").textContent = fmtSinal(bt.vies);
+  document.getElementById("kpi-vies-nota").textContent =
+    Math.abs(bt.vies) < 1 ? "Praticamente sem lado: o erro se cancela ao longo do tempo."
+    : bt.vies > 0 ? "Prevê abaixo do real: o risco mora na ruptura."
+    : "Prevê acima do real: o risco mora no estoque parado.";
+  document.getElementById("metodo-ajuda").textContent = METODOS[estado.metodo].ajuda;
+
+  // Passo 1
+  document.getElementById("previsao-destaque").innerHTML =
+    `No cenário atual, o pico é <strong>${rotPico}, com ${fmt(pico)} caixas</strong> — ` +
+    `${fmtPct(pico/CAPACIDADE*100,0)} da capacidade instalada. ` +
+    (pico > CAPACIDADE
+      ? `Isso <strong>passa da capacidade</strong>: sem hora extra, terceirização ou antecipação de produção, faltam ${fmt(pico-CAPACIDADE)} caixas só nesse mês.`
+      : `Cabe na capacidade, com folga de ${fmt(CAPACIDADE-pico)} caixas no mês mais forte.`);
+  desenharGrafico(fc, band);
+  document.getElementById("grafico-legenda").textContent =
+    `Faixa de ~80% calibrada pelo erro do backtest do método escolhido (RMSE de ${fmt(bt.rmse)} caixas): ` +
+    `no último mês do horizonte ela já é de ±${fmtPct(band[band.length-1].margem*100,0)} ao redor da previsão.`;
+  const tbody = document.querySelector("#tabela-previsao tbody");
+  tbody.innerHTML = fc.map((v,i) =>
+    `<tr><td>${rotuloMes(HIST.length+i)}</td><td class="num"><strong>${fmt(v)}</strong></td>` +
+    `<td class="num">${fmt(band[i].baixo)} – ${fmt(band[i].alto)}</td></tr>`).join("");
+  document.querySelector("#tabela-previsao tfoot").innerHTML =
+    `<tr><td><strong>Total do horizonte</strong></td><td class="num"><strong>${fmt(total)}</strong></td><td class="num">${fmt(band.reduce((s,b)=>s+b.baixo,0))} – ${fmt(band.reduce((s,b)=>s+b.alto,0))}</td></tr>`;
+
+  // Passo 2
+  document.querySelector("#tabela-metodos tbody").innerHTML =
+    Object.entries(METODOS).map(([key,m]) => {
+      const b = BT[key];
+      return `<tr class="${key===estado.metodo?"is-selected":""}">
+        <td><strong>${m.nome}</strong>${key===MELHOR?'<span class="tag tag--best">menor erro</span>':""}${key===estado.metodo?'<span class="tag">em uso</span>':""}</td>
+        <td class="num">${fmtPct(b.mape)}</td>
+        <td class="num">${fmtSinal(b.vies)}</td>
+        <td class="num">${fmt(b.rmse)}</td></tr>`;
+    }).join("");
+  const btMM = BT.mm, btMelhor = BT[MELHOR];
+  document.getElementById("metodos-leitura").innerHTML =
+    `Leitura: <strong style="color:var(--text)">${METODOS[MELHOR].nome}</strong> errou em média ${fmtPct(btMelhor.mape)} no teste, ` +
+    `contra ${fmtPct(btMM.mape)} da média móvel — que ainda por cima subpreviu todos os meses de pico (viés de ${fmtSinal(btMM.vies)}). ` +
+    `Numa operação de verdade, essa diferença não é acadêmica: ela vira estoque, ruptura ou hora extra, como mostra o Passo 3.`;
+
+  // Passo 3 — S&OP
+  const estoqueSeg = Z95 * bt.rmse * Math.sqrt(LEAD_TIME);
+  const diasCobertura = estoqueSeg / (media/30);
+  const estoqueMelhor = Z95 * BT[MELHOR].rmse * Math.sqrt(LEAD_TIME);
+  document.getElementById("sop-estoque").textContent = fmt(estoqueSeg);
+  document.getElementById("sop-estoque-leitura").textContent =
+    `Equivale a cerca de ${diasCobertura.toLocaleString("pt-BR",{maximumFractionDigits:1})} dias da demanda média prevista. ` +
+    (estado.metodo === MELHOR
+      ? "É o menor colchão dos três métodos — porque é o método que menos erra."
+      : `Com o método de menor erro (${METODOS[MELHOR].curto}), o colchão cairia para ${fmt(estoqueMelhor)} caixas: ` +
+        `${fmt(estoqueSeg-estoqueMelhor)} caixas a menos paradas só por prever melhor.`);
+  document.getElementById("sop-estoque-formula").textContent =
+    `1,645 × RMSE ${fmt(bt.rmse)} × √${LEAD_TIME} meses (serviço de 95%)`;
+
+  const usoCap = pico / CAPACIDADE * 100;
+  const mesesApertados = fc.filter(v => v > CAPACIDADE * 0.9).length;
+  document.getElementById("sop-capacidade").textContent = fmtPct(usoCap, 0);
+  document.getElementById("sop-capacidade-unidade").textContent = `em ${rotPico}`;
+  const barra = document.getElementById("sop-capacidade-barra");
+  barra.style.width = Math.min(100, usoCap) + "%";
+  barra.className = usoCap > 100 ? "over" : "";
+  document.getElementById("sop-capacidade-leitura").textContent =
+    pico > CAPACIDADE
+      ? `O pico estoura a capacidade em ${fmt(pico-CAPACIDADE)} caixas. Decisão de S&OP: antecipar produção nos meses de folga (estoque de antecipação), hora extra ou terceirizar o excedente — decidir isso no mês do pico sai caro.`
+      : mesesApertados
+        ? `${mesesApertados} ${mesesApertados===1?"mês passa":"meses passam"} de 90% da capacidade: cabe, mas sem folga para imprevisto. Vale travar janela de manutenção fora desses meses.`
+        : `Nenhum mês passa de 90% da capacidade neste horizonte: dá para programar manutenção e férias sem apertar a entrega.`;
+  document.getElementById("sop-capacidade-formula").textContent =
+    `pico ${fmt(pico)} ÷ capacidade ${fmt(CAPACIDADE)} caixas/mês`;
+
+  const faltaTopo = band[iPico].alto - pico;
+  document.getElementById("sop-risco").textContent = "+" + fmt(faltaTopo);
+  document.getElementById("sop-risco-unidade").textContent = `caixas em ${rotPico}`;
+  document.getElementById("sop-risco-leitura").textContent =
+    `Se ${rotPico} vier no topo da faixa, são ${fmt(faltaTopo)} caixas acima do plano (${fmtPct(band[iPico].margem*100,0)} a mais). ` +
+    (Math.abs(bt.vies) < 1
+      ? "O método não tem viés relevante, então o risco é simétrico: proteger com estoque de segurança resolve."
+      : bt.vies > 0
+        ? `E atenção: o viés de ${fmtSinal(bt.vies)} diz que este método tende a prever abaixo do real — o topo da faixa é mais provável do que parece.`
+        : `O viés de ${fmtSinal(bt.vies)} (prever acima) amortece esse risco, ao custo de carregar estoque.`);
+  document.getElementById("sop-risco-formula").textContent =
+    `topo da faixa ${fmt(band[iPico].alto)} − previsão ${fmt(pico)} em ${rotPico}`;
+
+  // Recomendação
+  const linhas = [];
+  linhas.push(estado.metodo === MELHOR
+    ? `<strong>Manter ${METODOS[MELHOR].curto} como previsão oficial</strong> (MAPE de ${fmtPct(btMelhor.mape)} no backtest) e registrar qualquer ajuste de cenário à parte, com dono e motivo.`
+    : `<strong>Trocar a previsão oficial para ${METODOS[MELHOR].curto}</strong>: no backtest ele erra ${fmtPct(btMelhor.mape)} contra ${fmtPct(bt.mape)} do método atual, e o estoque de segurança cairia de ${fmt(estoqueSeg)} para ${fmt(estoqueMelhor)} caixas.`);
+  linhas.push(pico > CAPACIDADE
+    ? `<strong>Tratar o pico de ${rotPico} (${fmt(pico)} caixas) já nesta reunião</strong>: ele passa da capacidade de ${fmt(CAPACIDADE)}. Antecipar ${fmt(pico-CAPACIDADE)} caixas nos meses anteriores ou contratar capacidade extra — com ${LEAD_TIME} meses de lead time, deixar para depois é decidir pela ruptura ou pelo frete emergencial.`
+    : `<strong>Capacidade tranquila no horizonte</strong> (pico de ${fmtPct(usoCap,0)} em ${rotPico}): usar a folga para manutenção preventiva e para construir o estoque de antecipação do próximo dezembro.`);
+  linhas.push(`<strong>Proteger o plano com ${fmt(estoqueSeg)} caixas de estoque de segurança</strong> (serviço de 95%, lead time de ${LEAD_TIME} meses) e revisar a previsão todo mês: se o erro acumulado sair da faixa, o problema é do plano — não de quem executa.`);
+  if (estado.crescimento !== 0 || estado.sazonalidade !== 100)
+    linhas.push(`O cenário atual inclui ajuste de julgamento (${estado.crescimento ? fmtSinal(estado.crescimento) + "/ano de crescimento" : ""}${estado.crescimento && estado.sazonalidade!==100 ? " e " : ""}${estado.sazonalidade!==100 ? "sazonalidade a " + estado.sazonalidade + "%" : ""}): na ata da reunião, isso entra como <strong>premissa comercial assinada</strong>, separada da previsão estatística — para o erro poder ser cobrado de quem assumiu a premissa.`);
+  document.getElementById("recomendacao").innerHTML = linhas.map(l => `<p>${l}</p>`).join("");
+}
+
+/* ===== Controles ===== */
+function ligarSegmentado(id, atributo, aplicar){
+  const grupo = document.getElementById(id);
+  grupo.addEventListener("click", e => {
+    const btn = e.target.closest("button"); if (!btn) return;
+    grupo.querySelectorAll("button").forEach(b => {
+      const ativo = b === btn;
+      b.setAttribute("aria-pressed", ativo);
+      b.classList.toggle("is-active", ativo);
+    });
+    aplicar(btn.dataset[atributo]);
+    render();
+  });
+}
+ligarSegmentado("grupo-metodo", "metodo", v => estado.metodo = v);
+ligarSegmentado("grupo-horizonte", "horizonte", v => estado.horizonte = Number(v));
+const elCresc = document.getElementById("crescimento"), elSaz = document.getElementById("sazonalidade");
+elCresc.addEventListener("input", () => {
+  estado.crescimento = Number(elCresc.value);
+  document.getElementById("crescimento-out").textContent = fmtSinal(estado.crescimento).replace(",0","");
+  render();
+});
+elSaz.addEventListener("input", () => {
+  estado.sazonalidade = Number(elSaz.value);
+  document.getElementById("sazonalidade-out").textContent = estado.sazonalidade + "%";
+  render();
+});
+let resizeTimer;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
+render();
+</script>
+</body>
+</html>

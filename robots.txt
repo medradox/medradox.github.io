@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://medradox.github.io/sitemap.xml
