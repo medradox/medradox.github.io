@@ -88,12 +88,13 @@ input[type=number]:hover{border-color:var(--text-faint)}
 /* Prateleira */
 .prateleira-caixa{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(180px,1fr);gap:24px;align-items:center}
 .gondola{background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px 16px 10px}
-.prateleira{display:flex;gap:5px;align-items:flex-end;border-bottom:5px solid var(--border-strong);padding:0 4px;margin-bottom:14px}
+.prateleira{display:flex;gap:5px;padding-top:14px;align-items:flex-end;border-bottom:5px solid var(--border-strong);padding:0 4px;margin-bottom:14px}
 .prateleira:last-child{margin-bottom:6px}
-.caixa{flex:1;min-width:0;height:44px;background:#e8e2d2;border-radius:3px 3px 0 0;position:relative;transition:opacity .18s,background .18s}
-.caixa::before{content:"";position:absolute;top:0;left:18%;right:18%;height:7px;background:#cfc7b2;border-radius:0 0 3px 3px}
-.caixa-faixa{position:absolute;left:0;right:0;top:17px;height:11px;background:var(--accent)}
-.caixa.baixa{background:#f3d9a4}
+/* Garrafa PET de 2 L: corpo escuro de cola, gargalo estreito, tampa e rótulo âmbar */
+.caixa{flex:1;min-width:0;height:48px;margin:0 2px;background:linear-gradient(90deg,#2e1c12,#5a3620 45%,#2e1c12);border-radius:9px 9px 4px 4px;position:relative;transition:opacity .18s,background .18s}
+.caixa::before{content:"";position:absolute;top:-9px;left:38%;right:38%;height:10px;background:#5a3620;border-radius:2px 2px 0 0;box-shadow:0 -4px 0 -1px var(--accent)}
+.caixa-faixa{position:absolute;left:0;right:0;top:20px;height:13px;background:var(--accent);border-radius:2px}
+.caixa.baixa{background:linear-gradient(90deg,#6b4a1f,#a8762a 45%,#6b4a1f)}
 .caixa.vazia{background:transparent;border:1px dashed var(--border-strong);border-bottom:0;opacity:.55}
 .caixa.vazia::before,.caixa.vazia .caixa-faixa{display:none}
 .leitura-dia{font-size:1.25rem;font-weight:800;margin:0 0 8px;line-height:1.25}

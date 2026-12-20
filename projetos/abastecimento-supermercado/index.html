@@ -26,9 +26,9 @@
       <div class="abertura-grade">
         <h1>A prateleira<br>não pode <span class="titulo-ambar">esvaziar</span></h1>
         <div class="abertura-texto">
-          <p class="lead">Todo dia, um supermercado vende leite — uns dias mais, outros menos. Quando o estoque cai até certo ponto, alguém precisa pedir mais ao centro de distribuição, e a entrega leva alguns dias para chegar. Se pedir tarde demais, a prateleira esvazia e a venda se perde. Se pedir cedo demais, o dinheiro fica parado em caixa de leite.</p>
+          <p class="lead">Todo dia, um supermercado vende refrigerante de 2 litros — uns dias mais, outros menos, com pico no fim de semana. Quando o estoque cai até certo ponto, alguém precisa pedir mais ao centro de distribuição, e a entrega leva alguns dias para chegar. Se pedir tarde demais, a prateleira esvazia e a venda se perde. Se pedir cedo demais, o dinheiro fica parado em fardo de refrigerante, ocupando espaço que podia ser de outro produto.</p>
           <p class="lead">Esta página simula <strong>90 dias</strong> dessa rotina com a política clássica de <strong>revisão contínua (Q, R)</strong>: o mesmo tipo de conta usada para dimensionar estoque de segurança em operações reais. Mexa nos controles e veja a prateleira encher, esvaziar — e, às vezes, faltar.</p>
-          <p class="selo-dados">Dados fictícios · produto ilustrativo (leite UHT 1 L) · cenário reproduzível por semente</p>
+          <p class="selo-dados">Dados fictícios · produto ilustrativo (refrigerante 2 L, garrafa PET) · cenário reproduzível por semente</p>
         </div>
       </div>
     </section>
@@ -46,18 +46,18 @@
           <div class="campo">
             <div class="campo-topo">
               <label for="demanda">Demanda média</label>
-              <output id="demanda-valor" for="demanda">40 un./dia</output>
+              <output id="demanda-valor" for="demanda">48 un./dia</output>
             </div>
-            <input type="range" id="demanda" min="10" max="100" step="1" value="40">
-            <p class="campo-ajuda">Quantas caixas saem da prateleira num dia típico.</p>
+            <input type="range" id="demanda" min="10" max="100" step="1" value="48">
+            <p class="campo-ajuda">Quantas garrafas de 2 L saem da prateleira num dia típico (48 = 8 fardos de 6).</p>
           </div>
 
           <div class="campo">
             <div class="campo-topo">
               <label for="desvio">Variabilidade da demanda</label>
-              <output id="desvio-valor" for="desvio">±12 un.</output>
+              <output id="desvio-valor" for="desvio">±16 un.</output>
             </div>
-            <input type="range" id="desvio" min="0" max="30" step="1" value="12">
+            <input type="range" id="desvio" min="0" max="30" step="1" value="16">
             <p class="campo-ajuda">O quanto a venda de um dia foge da média (desvio-padrão). Zero = todo dia igual, coisa que não existe.</p>
           </div>
 
@@ -90,9 +90,9 @@
             <div class="campo campo-interno" id="campo-lote" hidden>
               <div class="campo-topo">
                 <label for="lote">Lote por pedido</label>
-                <output id="lote-valor" for="lote">400 un.</output>
+                <output id="lote-valor" for="lote">440 un.</output>
               </div>
-              <input type="range" id="lote" min="50" max="900" step="10" value="400">
+              <input type="range" id="lote" min="50" max="900" step="10" value="440">
             </div>
             <p class="campo-ajuda" id="lote-ajuda">Automático usa o lote econômico (LEC): equilibra o custo de pedir com o custo de manter estoque.</p>
           </fieldset>
@@ -102,17 +102,17 @@
             <div class="custos-grade">
               <div class="campo">
                 <label for="custo-pedido">Custo por pedido (R$)</label>
-                <input type="number" id="custo-pedido" min="0" max="1000" step="5" value="60" inputmode="decimal">
+                <input type="number" id="custo-pedido" min="0" max="1000" step="5" value="70" inputmode="decimal">
                 <p class="campo-ajuda">Processar, separar e transportar cada pedido.</p>
               </div>
               <div class="campo">
                 <label for="custo-manter">Manter 1 un./dia (R$)</label>
-                <input type="number" id="custo-manter" min="0" max="1" step="0.01" value="0.03" inputmode="decimal">
-                <p class="campo-ajuda">Capital parado, espaço e perdas, por caixa e por dia.</p>
+                <input type="number" id="custo-manter" min="0" max="1" step="0.005" value="0.035" inputmode="decimal">
+                <p class="campo-ajuda">Capital parado e espaço de gôndola e depósito — garrafa de 2 L é volumosa — por unidade e por dia.</p>
               </div>
               <div class="campo">
                 <label for="custo-falta">Falta por unidade (R$)</label>
-                <input type="number" id="custo-falta" min="0" max="50" step="0.5" value="2.5" inputmode="decimal">
+                <input type="number" id="custo-falta" min="0" max="50" step="0.5" value="3.5" inputmode="decimal">
                 <p class="campo-ajuda">Margem perdida quando o cliente não encontra o produto.</p>
               </div>
             </div>
@@ -160,7 +160,7 @@
 
           <figure class="painel prateleira-painel">
             <div class="painel-cabecalho">
-              <h3>Prateleira — leite UHT 1 L</h3>
+              <h3>Prateleira — refrigerante 2 L</h3>
               <span class="painel-tag" id="prateleira-tag">dia 90 de 90</span>
             </div>
             <div class="prateleira-caixa">
@@ -178,7 +178,7 @@
                 <input type="range" id="dia" min="1" max="90" step="1" value="90">
               </div>
             </div>
-            <figcaption class="legenda-nota">Cada caixa desenhada representa uma fração do estoque máximo do cenário; os contornos vazios mostram o espaço livre. Arraste o controle ou reproduza para ver a prateleira encher na chegada do pedido e esvaziar com as vendas.</figcaption>
+            <figcaption class="legenda-nota">Cada garrafa desenhada representa uma fração do estoque máximo do cenário; os contornos vazios mostram o espaço livre. Arraste o controle ou reproduza para ver a prateleira encher na chegada do pedido e esvaziar com as vendas.</figcaption>
           </figure>
 
           <figure class="painel grafico-painel">
@@ -316,7 +316,7 @@
           <h3>Limitações honestas</h3>
           <ul>
             <li><strong>Lead time fixo.</strong> Na prática ele também varia; com lead time aleatório, o estoque de segurança precisaria cobrir as duas incertezas.</li>
-            <li><strong>Demanda estacionária e normal.</strong> Promoções, fim de semana, sazonalidade e perecibilidade (validade do leite!) ficaram de fora.</li>
+            <li><strong>Demanda estacionária e normal.</strong> Promoções, o pico de fim de semana do refrigerante, calor e sazonalidade ficaram de fora — na prática, a demanda de sábado e domingo pediria um calendário próprio.</li>
             <li><strong>Um produto só.</strong> Sem substituição entre marcas, sem limite de espaço de gôndola nem de caminhão, sem pedido mínimo do fornecedor.</li>
             <li><strong>Nível de serviço ≠ atendimento.</strong> O z garante a probabilidade de não faltar <em>durante a espera</em>; o percentual da demanda atendida (fill rate) costuma sair maior — compare os dois na página.</li>
             <li><strong>Revisão no fechamento do dia.</strong> A fórmula supõe disparo instantâneo ao cruzar o ponto de pedido; aqui o cruzamento só é percebido no fim do dia, então o serviço realizado fica um pouco abaixo do teórico — o Monte Carlo mostra esse efeito em vez de escondê-lo.</li>
