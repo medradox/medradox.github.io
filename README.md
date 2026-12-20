@@ -48,8 +48,14 @@ simulador, o vídeo, a imagem ou o código.
   detectada, por linha e turno. Dados fictícios.
 - **Simulador de rotas e fretes** em [`simulador/`](simulador/):
   https://medradox.github.io/simulador/
-- **Vídeo de resultados** (Remotion, 1080×1350, 20s) e **centro de
-  distribuição em 3D** (Blender/Cycles) embutidos nos cards de projeto.
+- **Abastecimento de supermercado** em
+  [`projetos/abastecimento-supermercado/`](projetos/abastecimento-supermercado/):
+  https://medradox.github.io/projetos/abastecimento-supermercado/
+  Simulação de estoque em 90 dias com ponto de pedido, estoque de
+  segurança por nível de serviço, ruptura e custos, com Monte Carlo de
+  200 réplicas. Dados fictícios.
+- **Vídeo de resultados** (Remotion, 1080×1350, 20s) embutido no card
+  de projeto.
 
 Os dados dos dois dashboards já são fictícios nos arquivos originais e são
 exibidos como estão, com selo de demonstração pública.
@@ -75,7 +81,8 @@ exibidos como estão, com selo de demonstração pública.
 | `assets/torre-de-controle-capa.jpg` — captura do visual hospedado | 148 KB |
 | `assets/gemeo-digital-capa.jpg` — captura do visual hospedado | 211 KB |
 | `assets/simulador-capa.jpg` — captura do simulador | 99 KB |
-| `assets/centro-distribuicao-3d.jpg` — render 3D (1600×900) | 161 KB |
+| `assets/abastecimento-supermercado-capa.jpg` — captura da simulação | 92 KB |
+| `projetos/abastecimento-supermercado/` — estoque, ruptura e Monte Carlo | 60 KB |
 | `assets/video-poster.jpg` — pôster do vídeo | 64 KB |
 | `assets/andre-medrado.jpg` — foto (avatar pequeno) | 4 KB |
 | `favicon.svg` / `.nojekyll` | 0,2 KB / 0 KB |

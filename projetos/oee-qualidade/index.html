@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OEE e Qualidade (CEP) — André Medrado</title>
-  <meta name="description" content="Painel clicável de OEE decomposto em disponibilidade, performance e qualidade, com Pareto de perdas e carta de controle estatístico de processo. Dados fictícios, método real.">
+  <title>OEE e qualidade, sem complicar — André Medrado</title>
+  <meta name="description" content="De cada 100 minutos de turno, quantos viram produto bom? Página guiada e clicável sobre OEE, os problemas que mais roubam tempo e o termômetro do processo (carta de controle). Dados fictícios, método real.">
   <meta name="theme-color" content="#14161a">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,30 +17,60 @@
 
   <header class="topbar">
     <a class="back-link" href="../../"><span aria-hidden="true">←</span> Voltar ao portfólio</a>
-    <p class="topbar-meta"><span class="badge badge--ficticio">Dados fictícios</span><span class="topbar-meta-text">Método real · semente fixa</span></p>
+    <p class="topbar-meta"><span class="badge badge--ficticio">Dados fictícios</span><span class="topbar-meta-text">Método real · mesmos números a cada visita</span></p>
   </header>
 
   <main id="conteudo" class="page">
-    <!-- ===== Cabeçalho do projeto ===== -->
+    <!-- ===== Abertura: a pergunta em linguagem simples ===== -->
     <section class="hero" aria-labelledby="titulo">
-      <p class="eyebrow">Projeto 03 · Engenharia de produção</p>
-      <h1 id="titulo">OEE e qualidade:<br>onde o turno perde, e quando o processo sai do controle</h1>
+      <p class="eyebrow">Projeto 03 · Engenharia de produção, explicado sem jargão</p>
+      <h1 id="titulo">De cada 100 minutos de turno, quantos viram produto bom?</h1>
       <p class="hero-lede">
-        Um painel de chão de fábrica com duas leituras que se completam: o <strong>OEE</strong> decomposto
-        nos três fatores, com o Pareto das perdas em minutos equivalentes, e a <strong>carta de controle
-        (CEP)</strong> da característica crítica, com limites calculados dos próprios dados.
-        Troque a linha e o turno: tudo recalcula de forma coerente.
+        Pense numa padaria: o forno fica ligado o dia todo, mas nem todo minuto vira pão bom.
+        Às vezes o forno está <strong>parado</strong>, às vezes assa <strong>mais devagar</strong> que o normal,
+        e às vezes o pão sai <strong>queimado</strong>. Numa fábrica é igual — e existe um número que resume isso:
+        o <strong>OEE</strong> (sigla em inglês para “eficiência geral do equipamento”).
+        Ele responde exatamente à pergunta acima.
       </p>
+
+      <div class="answer card" aria-live="polite">
+        <div class="answer-main">
+          <p class="answer-label">A resposta neste cenário <span class="answer-scenario" id="resposta-cenario">· Linha A, 2º turno</span></p>
+          <p class="answer-value"><span id="resposta-oee">63,4</span><span class="answer-unit"> de cada 100 minutos</span></p>
+          <p class="answer-phrase" id="resposta-frase">viram produto bom. Os outros 36,6 minutos se perdem no caminho — e esta página mostra onde.</p>
+        </div>
+        <div class="answer-bar-wrap">
+          <p class="answer-bar-title" id="barra-100-titulo">Para onde vão os 100 minutos</p>
+          <div class="bar100" id="barra-100" role="img" aria-labelledby="barra-100-titulo" aria-describedby="legenda-100">
+            <span class="bar100-seg bar100-seg--bom" data-seg="bom" style="width:63.4%"></span>
+            <span class="bar100-seg bar100-seg--parada" data-seg="parada" style="width:19.3%"></span>
+            <span class="bar100-seg bar100-seg--ritmo" data-seg="ritmo" style="width:15.6%"></span>
+            <span class="bar100-seg bar100-seg--defeito" data-seg="defeito" style="width:1.7%"></span>
+          </div>
+          <ul class="bar100-legend" id="legenda-100"></ul>
+        </div>
+      </div>
+
+      <ol class="guide-steps" aria-label="Como esta página está organizada">
+        <li><span class="guide-num" aria-hidden="true">1</span><span><strong>As três perguntas</strong> que explicam o número</span></li>
+        <li><span class="guide-num" aria-hidden="true">2</span><span><strong>Os poucos problemas</strong> que mais roubam tempo</span></li>
+        <li><span class="guide-num" aria-hidden="true">3</span><span><strong>O termômetro</strong> que avisa quando algo mudou de verdade</span></li>
+      </ol>
+
       <dl class="hero-facts">
-        <div><dt>Produto</dt><dd>Embalagem 500&nbsp;g</dd></div>
-        <div><dt>Característica crítica</dt><dd>Peso líquido (g)</dd></div>
-        <div><dt>Turno planejado</dt><dd>450&nbsp;min</dd></div>
-        <div><dt>Amostras na carta</dt><dd>60 individuais</dd></div>
+        <div><dt>O que a linha produz</dt><dd>Embalagem de 500&nbsp;g</dd></div>
+        <div><dt>O que pesamos para conferir</dt><dd>Peso de cada embalagem</dd></div>
+        <div><dt>Duração do turno</dt><dd>450&nbsp;min (7h30 de produção)</dd></div>
+        <div><dt>Pesagens no termômetro</dt><dd>60 ao longo do turno</dd></div>
       </dl>
     </section>
 
     <!-- ===== Controles ===== -->
-    <section class="controls card" aria-label="Seleção de linha e turno">
+    <section class="controls card" aria-label="Escolha a linha e o turno para ver os números mudarem">
+      <div class="controls-intro">
+        <h2 class="controls-title">Experimente: troque a linha e o turno</h2>
+        <p>Tudo nesta página recalcula na hora — a resposta acima, os gráficos e os avisos. Compare um turno da manhã com o da madrugada.</p>
+      </div>
       <div class="control-group">
         <span class="control-label" id="label-linha">Linha de produção</span>
         <div class="segmented" role="group" aria-labelledby="label-linha" id="grupo-linha">
@@ -60,73 +90,104 @@
       <p class="controls-note" id="contexto-cenario" aria-live="polite"></p>
     </section>
 
-    <!-- ===== 01 · OEE ===== -->
+    <!-- ===== Passo 1 · As três perguntas ===== -->
     <section class="section" aria-labelledby="titulo-oee">
       <div class="section-head">
-        <p class="section-number" aria-hidden="true">01</p>
+        <p class="section-number" aria-hidden="true">Passo 1</p>
         <div>
-          <h2 id="titulo-oee">OEE decomposto</h2>
-          <p class="section-sub">Disponibilidade × Performance × Qualidade. Cada fator responde a uma pergunta diferente — e pede uma ação diferente.</p>
+          <h2 id="titulo-oee">Três perguntas explicam o número</h2>
+          <p class="section-sub">
+            O OEE não é um número mágico: ele multiplica as respostas de três perguntas simples.
+            Cada uma tem um nome técnico — que aparece logo abaixo da pergunta, para você reconhecer o termo quando ele surgir numa reunião.
+          </p>
         </div>
       </div>
 
-      <div class="kpi-grid" role="group" aria-label="Indicadores de OEE">
+      <div class="kpi-grid" role="group" aria-label="As três perguntas e o resultado">
         <article class="kpi card">
-          <p class="kpi-label">Disponibilidade</p>
+          <p class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </p>
+          <p class="kpi-question">A máquina estava ligada quando devia?</p>
+          <p class="kpi-label">Nome técnico: disponibilidade</p>
           <p class="kpi-value" id="kpi-disponibilidade">—</p>
+          <div class="factor-bar" aria-hidden="true"><span id="barra-disponibilidade" style="width:80.7%"></span></div>
+          <p class="kpi-reading" id="leitura-disponibilidade">Do tempo planejado, é a parte em que a linha esteve rodando. O resto foi parada e troca de formato.</p>
           <p class="kpi-formula" id="formula-disponibilidade">—</p>
-          <p class="kpi-reading">Quanto do tempo planejado a linha esteve rodando.</p>
         </article>
         <p class="kpi-operator" aria-hidden="true">×</p>
         <article class="kpi card">
-          <p class="kpi-label">Performance</p>
+          <p class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><path d="M2 18h20"/></svg>
+          </p>
+          <p class="kpi-question">Ligada, ela trabalhou no ritmo certo?</p>
+          <p class="kpi-label">Nome técnico: performance</p>
           <p class="kpi-value" id="kpi-performance">—</p>
+          <div class="factor-bar" aria-hidden="true"><span id="barra-performance" style="width:80.7%"></span></div>
+          <p class="kpi-reading" id="leitura-performance">Rodando, é o quanto ela rendeu perto do ritmo ideal. Paradinhas curtas e velocidade menor comem o resto.</p>
           <p class="kpi-formula" id="formula-performance">—</p>
-          <p class="kpi-reading">Rodando, quanto rendeu frente ao ciclo ideal.</p>
         </article>
         <p class="kpi-operator" aria-hidden="true">×</p>
         <article class="kpi card">
-          <p class="kpi-label">Qualidade</p>
+          <p class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+          </p>
+          <p class="kpi-question">O que saiu, saiu certo, sem defeito?</p>
+          <p class="kpi-label">Nome técnico: qualidade</p>
           <p class="kpi-value" id="kpi-qualidade">—</p>
+          <div class="factor-bar" aria-hidden="true"><span id="barra-qualidade" style="width:97.4%"></span></div>
+          <p class="kpi-reading" id="leitura-qualidade">De tudo que saiu da linha, é a parte que saiu boa de primeira, sem precisar refazer ou jogar fora.</p>
           <p class="kpi-formula" id="formula-qualidade">—</p>
-          <p class="kpi-reading">Do que saiu, quanto saiu bom de primeira.</p>
         </article>
         <p class="kpi-operator" aria-hidden="true">=</p>
         <article class="kpi kpi--result card">
-          <p class="kpi-label">OEE</p>
+          <p class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/></svg>
+          </p>
+          <p class="kpi-question">Juntando as três: minutos bons de cada 100</p>
+          <p class="kpi-label">Nome técnico: OEE</p>
           <p class="kpi-value" id="kpi-oee">—</p>
+          <div class="factor-bar factor-bar--result" aria-hidden="true"><span id="barra-oee" style="width:63.4%"></span></div>
+          <p class="kpi-reading">Multiplicar, e não tirar média, é o truque: basta uma das três ir mal para o resultado cair — igualzinho à vida real.</p>
           <p class="kpi-formula" id="formula-oee">—</p>
-          <p class="kpi-reading">Tempo plenamente produtivo sobre o tempo planejado.</p>
         </article>
       </div>
 
-      <div class="flow card" aria-label="Fluxo de tempo e produção do turno">
-        <h3 class="card-title">Do tempo planejado às peças boas</h3>
+      <div class="flow card" aria-label="O caminho do tempo, do turno inteiro até o produto bom">
+        <h3 class="card-title">Seguindo o tempo, passo a passo</h3>
+        <p class="card-intro">O turno começa com 450 minutos. Cada etapa desconta um tipo de perda, até sobrar só o tempo que virou produto bom.</p>
         <ol class="flow-steps" id="fluxo-tempo"></ol>
         <p class="flow-check" id="conferencia-oee"></p>
       </div>
     </section>
 
-    <!-- ===== 02 · Pareto ===== -->
+    <!-- ===== Passo 2 · Pareto ===== -->
     <section class="section" aria-labelledby="titulo-pareto">
       <div class="section-head">
-        <p class="section-number" aria-hidden="true">02</p>
+        <p class="section-number" aria-hidden="true">Passo 2</p>
         <div>
-          <h2 id="titulo-pareto">Pareto das perdas</h2>
-          <p class="section-sub">Todas as perdas convertidas para a mesma moeda: <strong>minutos equivalentes</strong> de tempo planejado. A curva é o percentual acumulado — é ela que diz onde atacar primeiro.</p>
+          <h2 id="titulo-pareto">Os poucos problemas que mais roubam tempo</h2>
+          <p class="section-sub">
+            Nem toda perda pesa igual. Este gráfico — chamado <strong>Pareto</strong> — coloca os problemas
+            <strong>do maior para o menor</strong>, para mostrar onde vale a pena atacar primeiro.
+            Para comparar coisas diferentes, tudo vira a mesma moeda: <strong>minutos roubados do turno</strong>.
+            Até peça com defeito entra na conta, pelo tempo gasto produzindo algo que não serve.
+          </p>
         </div>
       </div>
 
+      <p class="callout" id="pareto-destaque" aria-live="polite"></p>
+
       <div class="pareto-layout">
         <div class="card chart-card">
-          <div id="grafico-pareto" role="img" aria-label="Gráfico de Pareto das perdas do turno selecionado"></div>
+          <div id="grafico-pareto" role="img" aria-label="Gráfico dos problemas que mais roubam tempo, do maior para o menor"></div>
           <p class="chart-caption" id="pareto-legenda"></p>
         </div>
         <div class="card table-card">
-          <h3 class="card-title">Perdas por categoria</h3>
+          <h3 class="card-title">A mesma história em números</h3>
           <table class="data-table" id="tabela-pareto">
             <thead>
-              <tr><th scope="col">Categoria</th><th scope="col" class="num">Min equiv.</th><th scope="col" class="num">% das perdas</th><th scope="col" class="num">Acum.</th></tr>
+              <tr><th scope="col">Problema</th><th scope="col" class="num">Min. roubados</th><th scope="col" class="num">% das perdas</th><th scope="col" class="num">Somando</th></tr>
             </thead>
             <tbody></tbody>
             <tfoot></tfoot>
@@ -136,107 +197,117 @@
       </div>
     </section>
 
-    <!-- ===== 03 · CEP ===== -->
+    <!-- ===== Passo 3 · Carta de controle ===== -->
     <section class="section" aria-labelledby="titulo-cep">
       <div class="section-head">
-        <p class="section-number" aria-hidden="true">03</p>
+        <p class="section-number" aria-hidden="true">Passo 3</p>
         <div>
-          <h2 id="titulo-cep">Carta de controle — peso líquido</h2>
-          <p class="section-sub">Carta de individuais (I) com 60 pesagens ao longo do turno. Os limites vêm da <strong>Fase I</strong> (primeiras 30 amostras, processo estável) e servem para julgar o restante — é assim que a carta separa variação comum de causa especial.</p>
+          <h2 id="titulo-cep">O termômetro do processo: mudou de verdade ou é só oscilação?</h2>
+          <p class="section-sub">
+            Nenhuma embalagem sai com exatamente 500&nbsp;g — umas pesam 498, outras 503. Isso é normal.
+            A <strong>carta de controle</strong> (o nome técnico deste gráfico) é um termômetro:
+            ela aprende qual é a <strong>faixa de oscilação normal</strong> do peso e avisa quando algo
+            <strong>mudou de verdade</strong> — por exemplo, a máquina de encher desregulou no meio do turno.
+            Sem esse aviso, a equipe ou ignora um problema real, ou fica “corrigindo” o que estava normal.
+          </p>
         </div>
       </div>
 
+      <div class="verdict" id="veredito-cep" aria-live="polite"></div>
+
       <div class="card chart-card">
         <div class="chart-head">
-          <h3 class="card-title">Carta I · peso líquido (g)</h3>
+          <h3 class="card-title">Cada ponto é uma embalagem pesada (60 pesagens)</h3>
           <ul class="chart-legend">
-            <li><span class="swatch swatch--ponto" aria-hidden="true"></span>Amostra</li>
-            <li><span class="swatch swatch--violacao" aria-hidden="true"></span>Violação de regra</li>
-            <li><span class="swatch swatch--limite" aria-hidden="true"></span>Limites ±3σ</li>
-            <li><span class="swatch swatch--fase" aria-hidden="true"></span>Fase I (base)</li>
+            <li><span class="swatch swatch--ponto" aria-hidden="true"></span>Pesagem normal</li>
+            <li><span class="swatch swatch--violacao" aria-hidden="true"></span>Pesagem que acendeu o aviso</li>
+            <li><span class="swatch swatch--limite" aria-hidden="true"></span>Bordas da faixa normal</li>
+            <li><span class="swatch swatch--fase" aria-hidden="true"></span>Começo do turno: o termômetro “aprende” o normal</li>
           </ul>
         </div>
-        <div id="grafico-cep" role="img" aria-label="Carta de controle de individuais do peso líquido"></div>
-        <p class="chart-caption">Linhas tracejadas finas: zonas de ±1σ e ±2σ. Passe o mouse ou toque num ponto para ver o valor; a lista de violações abaixo traz o mesmo conteúdo em texto.</p>
+        <div id="grafico-cep" role="img" aria-label="Gráfico do termômetro do processo: peso de 60 embalagens ao longo do turno"></div>
+        <p class="chart-caption">A linha âmbar do meio é o peso típico do começo do turno; as linhas vermelhas tracejadas são as bordas da faixa normal. Toque ou passe o mouse num ponto para ver o peso exato. Os avisos também estão escritos abaixo, em texto.</p>
       </div>
 
       <div class="cep-layout">
         <div class="card">
-          <h3 class="card-title">Limites calculados da Fase I</h3>
+          <h3 class="card-title">Como o termômetro foi calibrado</h3>
           <table class="data-table" id="tabela-limites">
             <tbody></tbody>
           </table>
-          <p class="table-note">σ estimado pela amplitude móvel média: σ̂ = AM̄ / d₂, com d₂ = 1,128 para pares consecutivos. Limites de controle não são limites de especificação: eles descrevem o processo, não o desejo do cliente.</p>
+          <p class="table-note">Detalhe importante: a faixa normal vem do comportamento real do processo no começo do turno — não é uma meta inventada nem a exigência do cliente. Ela descreve como o processo <em>é</em>, para perceber quando ele <em>muda</em>.</p>
         </div>
         <div class="card" aria-live="polite">
-          <h3 class="card-title">Regras aplicadas e violações</h3>
+          <h3 class="card-title">Os três sinais de que algo mudou</h3>
           <ul class="rules-list">
-            <li><strong>R1</strong> — ponto além de ±3σ.</li>
-            <li><strong>R2</strong> — 8 pontos seguidos do mesmo lado da linha central.</li>
-            <li><strong>R3</strong> — 2 de 3 pontos além de ±2σ, do mesmo lado.</li>
+            <li><strong>Sinal 1</strong> — uma pesagem fora da faixa normal. Sozinha, já é improvável demais para ser azar.</li>
+            <li><strong>Sinal 2</strong> — 8 pesagens seguidas todas acima (ou todas abaixo) do peso típico: a máquina passou a mirar outro peso.</li>
+            <li><strong>Sinal 3</strong> — 2 de 3 pesagens perto da borda, do mesmo lado: o aviso antecipado, antes de sair da faixa.</li>
           </ul>
           <div id="violacoes"></div>
         </div>
       </div>
     </section>
 
-    <!-- ===== 04 · Leitura ===== -->
+    <!-- ===== Passo 4 · E daí? ===== -->
     <section class="section" aria-labelledby="titulo-leitura">
       <div class="section-head">
-        <p class="section-number" aria-hidden="true">04</p>
+        <p class="section-number" aria-hidden="true">Passo 4</p>
         <div>
-          <h2 id="titulo-leitura">Como ler os dois juntos</h2>
+          <h2 id="titulo-leitura">E daí? O que fazer com isso</h2>
+          <p class="section-sub">Os dois olhares se completam: um diz <strong>quanto</strong> tempo se perde e onde; o outro diz <strong>se algo mudou</strong> e quando.</p>
         </div>
       </div>
       <div class="reading-grid">
         <article class="card reading-card">
-          <h3>OEE baixo, carta estável</h3>
-          <p>O processo é previsível, mas perde tempo de forma crônica. O problema é estrutural — setup, velocidade, microparadas — e o Pareto mostra qual perda atacar. Não adianta cobrar o operador por variação que é do sistema.</p>
+          <h3>Perde muito tempo, mas o termômetro está calmo</h3>
+          <p>O processo é previsível, só que perde tempo todo dia, do mesmo jeito. O problema é de estrutura — troca de formato demorada, ritmo baixo, paradinhas — e o gráfico do Passo 2 mostra qual atacar. Não adianta cobrar a equipe por uma perda que é do sistema.</p>
         </article>
         <article class="card reading-card">
-          <h3>Carta fora de controle</h3>
-          <p>Há causa especial: algo mudou (matéria-prima, ajuste, desgaste, troca de operador). Antes de mexer no processo, encontre o que mudou no ponto em que a regra quebrou. Ajustar no susto, sem causa, só aumenta a variação — é o erro de supercontrole de Deming.</p>
+          <h3>O termômetro acendeu o aviso</h3>
+          <p>Algo específico mudou naquele momento: lote novo de matéria-prima, um ajuste, desgaste, troca de operador. Antes de mexer na máquina, descubra o que mudou. “Corrigir” no susto, sem saber a causa, costuma piorar a oscilação em vez de melhorar.</p>
         </article>
         <article class="card reading-card">
-          <h3>Qualidade alta, OEE baixo</h3>
-          <p>Comum e enganoso: a linha faz peça boa, mas fica parada ou lenta. Qualidade perto de 99% não compensa disponibilidade de 70%. É por isso que o OEE multiplica os três fatores em vez de tirar média.</p>
+          <h3>Quase nenhum defeito, mas o número final é baixo</h3>
+          <p>Acontece muito e engana: a linha faz produto bom, mas fica parada ou lenta. Qualidade de 97% não compensa máquina parada 20% do turno. É por isso que as três perguntas se multiplicam — a mais fraca puxa o resultado para baixo.</p>
         </article>
       </div>
     </section>
 
-    <!-- ===== 05 · Método ===== -->
+    <!-- ===== Método ===== -->
     <section class="section" aria-labelledby="titulo-metodo">
       <div class="section-head">
-        <p class="section-number" aria-hidden="true">05</p>
+        <p class="section-number" aria-hidden="true">Método</p>
         <div>
-          <h2 id="titulo-metodo">Método, premissas e limitações</h2>
+          <h2 id="titulo-metodo">Como os números foram feitos (para quem quer conferir)</h2>
+          <p class="section-sub">Os dados são fictícios e estão rotulados como tal, mas as contas são as de verdade: nada aqui foi digitado à mão, tudo é calculado na página.</p>
         </div>
       </div>
       <div class="method-grid">
         <div class="card">
           <h3 class="card-title">Premissas</h3>
           <ul class="plain-list">
-            <li><strong>Tempo planejado:</strong> 450 min por turno (8 h menos 30 min de refeição programada, fora do OEE).</li>
-            <li><strong>Ciclo ideal:</strong> Linha A 0,50 min/un · Linha B 0,75 min/un · Linha C 0,40 min/un (taxa nominal do equipamento).</li>
-            <li><strong>Perdas em minutos equivalentes:</strong> microparadas e velocidade reduzida entram pelo tempo que teriam produzido no ciclo ideal; refugo/retrabalho, pelo ciclo ideal das peças ruins.</li>
-            <li><strong>Carta:</strong> individuais, Fase I com as 30 primeiras amostras; limites de ±3σ̂ com σ̂ = AM̄/1,128.</li>
+            <li><strong>Turno:</strong> 450 min de produção (8 h menos 30 min de refeição programada, que não conta como perda).</li>
+            <li><strong>Ritmo ideal de cada linha:</strong> Linha A faz 1 embalagem a cada 0,50 min · Linha B, a cada 0,75 min · Linha C, a cada 0,40 min.</li>
+            <li><strong>Tudo em minutos:</strong> paradinhas e ritmo menor entram pelo tempo que teriam produzido no ritmo ideal; peça com defeito, pelo tempo gasto nela.</li>
+            <li><strong>Termômetro:</strong> a faixa normal é aprendida nas 30 primeiras pesagens; as outras 30 são vigiadas contra ela (limites de ±3 desvios, estimados pela variação entre pesagens vizinhas).</li>
           </ul>
         </div>
         <div class="card">
           <h3 class="card-title">Como os dados foram gerados</h3>
           <ul class="plain-list">
             <li>Dados <strong>fictícios</strong>, gerados no navegador com semente fixa por linha/turno — os mesmos números a cada visita.</li>
-            <li>Em alguns cenários há uma <strong>causa especial embutida</strong>: deslocamento da média do peso a partir de certa amostra, para a carta detectar de verdade (não é desenho).</li>
-            <li>Perdas, produção e refugo de cada cenário são parâmetros fixos; OEE, Pareto e limites são sempre calculados, nunca digitados.</li>
+            <li>Em alguns cenários há uma <strong>mudança embutida de propósito</strong>: o peso típico desloca a partir de certa pesagem, para o termômetro detectar de verdade (não é desenho).</li>
+            <li>Perdas, produção e defeitos de cada cenário são parâmetros fixos; OEE, gráfico de problemas e faixa normal são sempre calculados.</li>
           </ul>
         </div>
         <div class="card">
-          <h3 class="card-title">Limitações</h3>
+          <h3 class="card-title">Limitações honestas</h3>
           <ul class="plain-list">
-            <li>Um turno por cenário: OEE de um turno é foto, não tendência. Decisão séria pede série de semanas.</li>
-            <li>Ciclo ideal único por linha ignora mix de produtos e curvas de aprendizado pós-setup.</li>
-            <li>Carta de individuais assume amostras independentes e aproximadamente normais; autocorrelação (pesagens muito próximas) estreitaria os limites.</li>
-            <li>Sem limites de especificação do cliente, a carta diz se o processo é estável — não se ele é capaz (Cp/Cpk ficaria para a próxima etapa).</li>
+            <li>Um turno por cenário é uma foto, não um filme. Decisão séria pede semanas de dados.</li>
+            <li>Um ritmo ideal único por linha ignora troca de produto e o tempo de “pegar o ritmo” depois da troca de formato.</li>
+            <li>O termômetro supõe pesagens independentes e aproximadamente normais; pesar rápido demais, uma atrás da outra, estreitaria a faixa.</li>
+            <li>Sem a faixa exigida pelo cliente, o termômetro diz se o processo é estável — não se ele atende à especificação (essa é a próxima etapa: capacidade, Cp/Cpk).</li>
           </ul>
         </div>
       </div>

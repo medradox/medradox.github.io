@@ -177,6 +177,12 @@
           <p class="stage__clock"><span id="relogio-turno">00:00</span> <span class="stage__clock-sub" id="estado-patio">—</span></p>
         </div>
 
+        <ul class="stage-legend" aria-label="Legenda da animação do pátio">
+          <li><span class="legend-truck legend-truck--fila" aria-hidden="true"></span>Na fila <span class="stage-legend__note">(número = posição)</span></li>
+          <li><span class="legend-truck legend-truck--doca" aria-hidden="true"></span>Descarregando na doca</li>
+          <li><span class="legend-truck legend-truck--saindo" aria-hidden="true"></span>Saindo</li>
+        </ul>
+
         <div class="transport">
           <button class="btn btn--primary" type="button" id="btn-play" aria-pressed="false">Pausar</button>
           <button class="btn" type="button" id="btn-reiniciar">Reiniciar turno</button>

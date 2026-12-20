@@ -328,108 +328,406 @@ const anim = {
 function setupCanvas(canvas) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const key = `${w}x${h}@${dpr}`;
+  if (canvas._sizeKey !== key) {
+    canvas._sizeKey = key;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  }
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { ctx, w, h };
 }
-function drawTruck(ctx, x, y, w, h, id, color) {
-  ctx.fillStyle = "#e8e2d4"; // baú
-  ctx.beginPath(); ctx.roundRect(x, y, w * 0.72, h, 3); ctx.fill();
-  ctx.fillStyle = color; // cabine
-  ctx.beginPath(); ctx.roundRect(x + w * 0.72, y + h * 0.12, w * 0.28, h * 0.76, 3); ctx.fill();
-  ctx.fillStyle = "#14161a";
-  for (const wx of [x + w * 0.16, x + w * 0.58, x + w * 0.84]) {
-    ctx.beginPath(); ctx.arc(wx, y + h, Math.max(2.5, h * 0.16), 0, Math.PI * 2); ctx.fill();
+/* Caminhão em vista lateral: baú creme, cabine colorida por estado
+   (âmbar = fila/chegando, verde = descarregando, grafite = saindo).
+   Coordenadas locais: frente (cabine) à direita; flip=-1 espelha o desenho,
+   usado na doca (traseira do baú encostada) e na saída. */
+const TRUCK_CAB = { fila: "#ffb224", chegando: "#ffb224", doca: "#35c48d", saindo: "#8b93a3" };
+const TRUCK_CAB_DARK = { fila: "#c97f0a", chegando: "#c97f0a", doca: "#1f8a61", saindo: "#5d6472" };
+const TRUCK_STRIPE = ["#d98a1f", "#64798c", "#a85f43"]; // variação discreta da frota
+
+function drawTruck(ctx, x, y, w, h, opts) {
+  const { id, state, queuePos, flip = 1, fade = 1, beaconOn = true } = opts;
+  const cab = TRUCK_CAB[state], cabDark = TRUCK_CAB_DARK[state];
+  const detailed = h >= 20;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+  // sombra no chão
+  ctx.fillStyle = "rgba(0,0,0,.45)";
+  ctx.beginPath();
+  ctx.ellipse(x + w / 2, y + h + 2, w * 0.48, Math.max(2.5, h * 0.09), 0, 0, Math.PI * 2);
+  ctx.fill();
+  // linhas de movimento atrás do baú (saída)
+  if (state === "saindo" && detailed) {
+    ctx.strokeStyle = "rgba(242,237,227,.35)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    for (const [ly, len] of [[0.3, 14], [0.52, 20], [0.72, 12]]) {
+      const sx = flip > 0 ? x - 4 : x + w + 4;
+      ctx.beginPath(); ctx.moveTo(sx, y + h * ly);
+      ctx.lineTo(sx + (flip > 0 ? -len : len), y + h * ly); ctx.stroke();
+    }
   }
-  ctx.fillStyle = "#454c5a"; ctx.font = `600 ${Math.max(9, h * 0.42)}px "IBM Plex Mono", monospace`;
-  ctx.textAlign = "center"; ctx.fillText(String(id), x + w * 0.36, y + h * 0.68);
+  ctx.translate(x + w / 2, y);
+  ctx.scale(flip, 1);
+  ctx.translate(-w / 2, 0);
+
+  const wheelR = h * 0.17, groundY = h;
+  const cargoW = w * 0.66, cargoBot = h * 0.78;
+  // escapamento atrás da cabine
+  if (detailed) {
+    ctx.fillStyle = "#3a404c";
+    ctx.fillRect(w * 0.662, h * 0.1, Math.max(2, w * 0.02), h * 0.68);
+  }
+  // chassi + tanque
+  ctx.fillStyle = "#23262f";
+  ctx.fillRect(w * 0.03, cargoBot, w * 0.93, h * 0.09);
+  if (detailed) {
+    const tank = ctx.createLinearGradient(0, h * 0.8, 0, h * 0.95);
+    tank.addColorStop(0, "#aab2bf"); tank.addColorStop(1, "#5d6472");
+    ctx.fillStyle = tank;
+    ctx.beginPath(); ctx.roundRect(w * 0.52, h * 0.8, w * 0.13, h * 0.14, h * 0.06); ctx.fill();
+  }
+  // baú
+  const cargo = ctx.createLinearGradient(0, 0, 0, cargoBot);
+  if (state === "saindo") { cargo.addColorStop(0, "#d9d3c5"); cargo.addColorStop(1, "#b3ac9c"); }
+  else { cargo.addColorStop(0, "#f6f0e0"); cargo.addColorStop(1, "#ded3bc"); }
+  ctx.fillStyle = cargo;
+  ctx.beginPath(); ctx.roundRect(0, 0, cargoW, cargoBot, 3); ctx.fill();
+  ctx.strokeStyle = "rgba(20,22,26,.4)"; ctx.lineWidth = 1; ctx.stroke();
+  // faixa lateral da frota + frisos do baú
+  ctx.fillStyle = TRUCK_STRIPE[Math.abs(id) % TRUCK_STRIPE.length];
+  ctx.globalAlpha *= 0.85;
+  ctx.fillRect(2, h * 0.56, cargoW - 4, Math.max(2.5, h * 0.12));
+  ctx.globalAlpha /= 0.85;
+  if (detailed) {
+    ctx.strokeStyle = "rgba(20,22,26,.13)";
+    for (const fx of [0.18, 0.34, 0.5]) {
+      ctx.beginPath(); ctx.moveTo(w * fx, 3); ctx.lineTo(w * fx, cargoBot - 3); ctx.stroke();
+    }
+    // porta traseira (extremidade esquerda do baú)
+    ctx.strokeStyle = "rgba(20,22,26,.35)";
+    ctx.strokeRect(1.5, 2.5, w * 0.065, cargoBot - 5);
+    ctx.fillStyle = "rgba(20,22,26,.5)";
+    for (const fy of [0.18, 0.5, 0.82]) ctx.fillRect(w * 0.055, h * fy, 2, 3);
+    // losango da frota
+    ctx.strokeStyle = "rgba(69,76,90,.55)"; ctx.lineWidth = 1.4;
+    const dx = w * 0.42, dy = h * 0.3, dr = h * 0.13;
+    ctx.beginPath();
+    ctx.moveTo(dx, dy - dr); ctx.lineTo(dx + dr, dy); ctx.lineTo(dx, dy + dr); ctx.lineTo(dx - dr, dy);
+    ctx.closePath(); ctx.stroke();
+  }
+  // cabine: teto, para-brisa inclinado, focinho
+  const cabGrad = ctx.createLinearGradient(0, h * 0.14, 0, h * 0.84);
+  cabGrad.addColorStop(0, cab); cabGrad.addColorStop(1, cabDark);
+  ctx.fillStyle = cabGrad;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.685, h * 0.84);
+  ctx.lineTo(w * 0.685, h * 0.22);
+  ctx.quadraticCurveTo(w * 0.685, h * 0.15, w * 0.75, h * 0.145);
+  ctx.lineTo(w * 0.855, h * 0.145);
+  ctx.lineTo(w * 0.965, h * 0.48);           // para-brisa
+  ctx.quadraticCurveTo(w * 0.99, h * 0.53, w * 0.99, h * 0.6);
+  ctx.lineTo(w * 0.99, h * 0.84);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(20,22,26,.45)"; ctx.lineWidth = 1; ctx.stroke();
+  // vidro lateral / para-brisa
+  const glass = ctx.createLinearGradient(w * 0.7, h * 0.2, w * 0.95, h * 0.5);
+  glass.addColorStop(0, "#33465c"); glass.addColorStop(1, "#16202c");
+  ctx.fillStyle = glass;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.71, h * 0.46);
+  ctx.lineTo(w * 0.71, h * 0.24);
+  ctx.lineTo(w * 0.845, h * 0.235);
+  ctx.lineTo(w * 0.925, h * 0.46);
+  ctx.closePath(); ctx.fill();
+  if (detailed) { // reflexo no vidro
+    ctx.fillStyle = "rgba(242,237,227,.2)";
+    ctx.beginPath();
+    ctx.moveTo(w * 0.76, h * 0.46); ctx.lineTo(w * 0.83, h * 0.24);
+    ctx.lineTo(w * 0.87, h * 0.24); ctx.lineTo(w * 0.8, h * 0.46);
+    ctx.closePath(); ctx.fill();
+    // porta + maçaneta + espelho
+    ctx.strokeStyle = "rgba(20,22,26,.3)";
+    ctx.strokeRect(w * 0.705, h * 0.22, w * 0.155, h * 0.6);
+    ctx.fillStyle = "rgba(20,22,26,.55)";
+    ctx.fillRect(w * 0.815, h * 0.52, w * 0.04, 2);
+    ctx.strokeStyle = "#23262f"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(w * 0.9, h * 0.3); ctx.lineTo(w * 0.955, h * 0.25); ctx.stroke();
+    ctx.fillStyle = "#23262f";
+    ctx.fillRect(w * 0.95, h * 0.2, Math.max(2.5, w * 0.025), h * 0.16);
+  }
+  // grade, farol e para-choque
+  ctx.fillStyle = "#23262f";
+  ctx.fillRect(w * 0.958, h * 0.6, w * 0.032, h * 0.18);
+  ctx.fillRect(w * 0.935, h * 0.79, w * 0.06, h * 0.09);
+  ctx.fillStyle = state === "saindo" || state === "chegando" ? "#ffe9b0" : "#f2ede3";
+  ctx.beginPath(); ctx.arc(w * 0.972, h * 0.555, Math.max(1.8, h * 0.045), 0, Math.PI * 2); ctx.fill();
+  // giroflex no teto (fila) / luz de status (doca)
+  if (state === "fila" || state === "doca") {
+    const bx = w * 0.77, by = h * 0.13;
+    if (beaconOn) {
+      ctx.fillStyle = state === "fila" ? "rgba(255,178,36,.3)" : "rgba(53,196,141,.3)";
+      ctx.beginPath(); ctx.arc(bx, by, h * 0.13, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = cabDark;
+    ctx.beginPath(); ctx.arc(bx, by, Math.max(2, h * 0.055), Math.PI, 0); ctx.fill();
+  }
+  // rodas: tandem traseiro + dianteira
+  for (const fx of [0.15, 0.27, 0.845]) {
+    const cx = w * fx, cy = groundY - wheelR;
+    ctx.fillStyle = "#0d0f12";
+    ctx.beginPath(); ctx.arc(cx, cy, wheelR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#3a404c"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = "#c6bfae";
+    ctx.beginPath(); ctx.arc(cx, cy, wheelR * 0.42, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#454c5a";
+    ctx.beginPath(); ctx.arc(cx, cy, wheelR * 0.16, 0, Math.PI * 2); ctx.fill();
+  }
+  // selo com a posição na fila (só de frente, p/ não espelhar o número)
+  if (queuePos && flip > 0.3) {
+    const r = Math.max(7.5, Math.min(9.5, h * 0.27));
+    const cx = r + 2, cy = r + 2;
+    ctx.fillStyle = "#14161a";
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#ffb224"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "#f2ede3";
+    ctx.font = `700 ${queuePos >= 10 ? 9 : 10.5}px "IBM Plex Mono", monospace`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(queuePos), cx, cy + 0.5);
+    ctx.textBaseline = "alphabetic";
+  }
+  ctx.restore();
 }
+
 function drawYard() {
   const canvas = $("canvas-patio");
   const { ctx, w, h } = setupCanvas(canvas);
   const p = last.params, shift = last.shift;
   if (!p || !shift) return;
   const t = anim.timeMin, docas = p.docas;
-  ctx.fillStyle = "#101216"; ctx.fillRect(0, 0, w, h);
-  // grade do pátio
-  ctx.strokeStyle = "#1d2027"; ctx.lineWidth = 1;
-  for (let x = 0; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-  for (let y = 0; y < h; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
-  const dockW = Math.max(86, w * 0.2), dockX = w - dockW;
-  const padTop = 34, padBot = 16, usableH = h - padTop - padBot;
-  const bayH = usableH / docas;
-  // prédio do CD
-  ctx.fillStyle = "#191c21"; ctx.fillRect(dockX, padTop - 8, dockW, usableH + 16);
-  ctx.strokeStyle = "#454c5a"; ctx.strokeRect(dockX, padTop - 8, dockW, usableH + 16);
-  ctx.fillStyle = "#9a958a"; ctx.font = '600 11px "IBM Plex Mono", monospace'; ctx.textAlign = "left";
-  ctx.fillText("DOCAS", dockX + 10, 20);
-  ctx.textAlign = "center"; ctx.fillText("FILA DE ESPERA", dockX / 2, h - 8); ctx.textAlign = "left";
-  ctx.fillText("CHEGADA →", 12, h - 8);
+  /* ---- layout responsivo: tudo cabe na largura, sem corte lateral ---- */
+  const compact = w < 440;
+  const buildingW = compact ? 50 : Math.min(104, Math.max(84, w * 0.15));
+  const buildingX = w - buildingW;
+  let truckW = compact ? Math.min(64, Math.max(54, w * 0.21))
+                       : Math.min(86, Math.max(68, w * 0.12));
+  const padTop = compact ? 64 : 76;                                   // relógio + rótulos de zona
+  const laneH = Math.min(56, Math.max(44, truckW * 0.44 + 22));
+  const yardBottom = h - laneH;                        // faixa de entrada/saída embaixo
+  const bayH = (yardBottom - padTop) / docas;
+  const truckH = Math.min(truckW * 0.44, bayH * 0.8);
+  const dockTruckX = buildingX - truckW - 5;
+  const queueLeft = 12, queueGap = compact ? 10 : 16;
+  const queueRight = dockTruckX - 18;                  // corredor de manobra
+  const queueCols = Math.max(1, Math.floor((queueRight - queueLeft + queueGap) / (truckW + queueGap)));
+  const rowH = truckH + (compact ? 15 : 19);
+  const queueRows = Math.max(1, Math.floor((yardBottom - padTop - 6) / rowH));
+  const queueCapacity = queueCols * queueRows;
+  const slotX = (col) => queueLeft + col * (truckW + queueGap);
+  const slotY = (row) => padTop + 6 + row * rowH;
+  const laneY = yardBottom + (laneH - truckH) / 2;
 
-  const truckW = Math.min(74, Math.max(46, w * 0.11));
-  const truckH = Math.max(16, Math.min(30, bayH * 0.52));
-  const dockTruckX = dockX - truckW - 6;
-  // portas
+  /* ---- estados no instante t ---- */
+  const queue = shift.trucks.filter((tr) => tr.arrival <= t && t < tr.start);
+  const servingByDock = new Map();
+  for (const tr of shift.trucks) {
+    if (tr.start <= t && t < tr.end) servingByDock.set(tr.dock, tr);
+  }
+
+  /* ---- chão do pátio ---- */
+  const ground = ctx.createLinearGradient(0, 0, 0, h);
+  ground.addColorStop(0, "#14171d"); ground.addColorStop(1, "#0f1115");
+  ctx.fillStyle = ground; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(69,76,90,.16)"; ctx.lineWidth = 1;
+  for (let x = 24; x < buildingX; x += 48) { ctx.beginPath(); ctx.moveTo(x, padTop - 14); ctx.lineTo(x, yardBottom); ctx.stroke(); }
+  for (let y = padTop + 24; y < yardBottom; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(buildingX, y); ctx.stroke(); }
+
+  // vagas da fila (serpente: posição 1 é a mais perto das docas)
+  ctx.setLineDash([5, 5]);
+  for (let i = 0; i < queueCapacity; i++) {
+    const row = Math.floor(i / queueCols);
+    const col = row % 2 === 0 ? queueCols - 1 - (i % queueCols) : i % queueCols;
+    ctx.strokeStyle = i === 0 ? "rgba(255,178,36,.55)" : "rgba(69,76,90,.28)";
+    ctx.beginPath();
+    ctx.roundRect(slotX(col) - 4, slotY(row) - 4, truckW + 8, truckH + 9, 6);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // corredor de manobra + setas para as docas
+  ctx.strokeStyle = "rgba(198,191,174,.22)"; ctx.setLineDash([7, 7]);
+  ctx.beginPath(); ctx.moveTo(queueRight + 9, padTop); ctx.lineTo(queueRight + 9, yardBottom); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = "rgba(255,178,36,.4)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    const cy = padTop + (yardBottom - padTop) * (0.25 + i * 0.25), cx = queueRight + 9;
+    ctx.beginPath();
+    ctx.moveTo(cx - 4, cy - 6); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx - 4, cy + 6);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 1;
+
+  /* ---- faixa de entrada/saída ---- */
+  ctx.fillStyle = "#171a20"; ctx.fillRect(0, yardBottom, w, laneH);
+  ctx.strokeStyle = "rgba(198,191,174,.3)"; ctx.setLineDash([10, 8]);
+  ctx.beginPath(); ctx.moveTo(0, yardBottom + laneH / 2); ctx.lineTo(w, yardBottom + laneH / 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#9a958a"; ctx.font = '600 9px "IBM Plex Mono", monospace'; ctx.textAlign = "left";
+  ctx.fillText("ENTRADA →", 12, yardBottom + 13);
+  ctx.textAlign = "right";
+  ctx.fillText("← SAÍDA", Math.max(90, buildingX - 10), yardBottom + 13);
+  ctx.textAlign = "left";
+
+  /* ---- prédio do CD e portas das docas ---- */
+  const facade = ctx.createLinearGradient(buildingX, 0, w, 0);
+  facade.addColorStop(0, "#22262f"); facade.addColorStop(1, "#171a20");
+  ctx.fillStyle = facade; ctx.fillRect(buildingX, 0, buildingW, yardBottom);
+  ctx.fillStyle = "#ffb224"; ctx.fillRect(buildingX, 0, 2, yardBottom);
+  ctx.strokeStyle = "rgba(69,76,90,.35)";
+  for (let x = buildingX + 18; x < w; x += 18) {
+    ctx.beginPath(); ctx.moveTo(x, 34); ctx.lineTo(x, yardBottom); ctx.stroke();
+  }
+  ctx.fillStyle = "#c6bfae"; ctx.font = '700 11px "IBM Plex Mono", monospace'; ctx.textAlign = "center";
+  ctx.fillText("DOCAS", buildingX + buildingW / 2, 24);
+  ctx.textAlign = "left";
+  // rótulo da zona da fila
+  ctx.fillStyle = "#ffb224"; ctx.fillRect(12, padTop - 16, 14, 3);
+  ctx.fillStyle = "#c6bfae"; ctx.font = '700 11px "IBM Plex Mono", monospace';
+  ctx.fillText("FILA", 32, padTop - 6);
+
   for (let d = 0; d < docas; d++) {
     const cy = padTop + bayH * (d + 0.5);
-    ctx.fillStyle = "#2c313b";
-    ctx.fillRect(dockX + 4, cy - bayH * 0.32, 10, bayH * 0.64);
-    ctx.fillStyle = "#9a958a"; ctx.font = '500 10px "IBM Plex Mono", monospace';
-    ctx.fillText(`D${d + 1}`, dockX + 20, cy + 3);
-  }
-  // posições-alvo
-  const queue = shift.trucks.filter((tr) => tr.arrival <= t && t < tr.start);
-  const queueCols = Math.max(2, Math.floor((dockTruckX - 24) / (truckW + 14)));
-  const targets = new Map();
-  queue.forEach((tr, i) => {
-    const col = i % queueCols, row = Math.floor(i / queueCols);
-    const rows = Math.max(1, Math.ceil(Math.max(queue.length, 1) / queueCols));
-    const rowH = Math.min(52, usableH / Math.max(rows, 4));
-    targets.set(tr.id, { x: 16 + col * (truckW + 14), y: padTop + 8 + row * rowH, color: "#ffb224" });
-  });
-  let serving = 0;
-  for (const tr of shift.trucks) {
-    if (tr.start <= t && t < tr.end) {
-      serving++;
-      const cy = padTop + bayH * (tr.dock + 0.5);
-      targets.set(tr.id, { x: dockTruckX, y: cy - truckH / 2, color: "#3ddc97", progress: (t - tr.start) / (tr.end - tr.start) });
-    } else if (tr.end <= t && t < tr.end + 4) { // saindo
-      const k = (t - tr.end) / 4, cy = padTop + bayH * (tr.dock + 0.5);
-      targets.set(tr.id, { x: dockTruckX - k * (w * 0.35), y: cy - truckH / 2 + k * (h - cy), color: "#9a958a", fade: 1 - k });
-    } else if (tr.arrival - 3 <= t && t < tr.arrival) { // chegando
-      const k = (t - (tr.arrival - 3)) / 3;
-      targets.set(tr.id, { x: -truckW + k * (truckW + 16), y: h - truckH - 26, color: "#ffb224" });
+    const occupied = servingByDock.has(d);
+    // guias de roda no chão, da porta até o caminhão
+    ctx.strokeStyle = "rgba(198,191,174,.25)"; ctx.setLineDash([6, 5]);
+    for (const gy of [cy - truckH * 0.42, cy + truckH * 0.42]) {
+      ctx.beginPath(); ctx.moveTo(dockTruckX - 8, gy); ctx.lineTo(buildingX, gy); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    // porta basculante com lamelas
+    const doorW = Math.min(buildingW - 14, 40);
+    const doorH = Math.min(bayH * 0.78, Math.max(18, truckH * 1.12));
+    const doorX = buildingX + 7, doorY = cy - doorH / 2;
+    ctx.fillStyle = occupied ? "#2b3038" : "#1d2027";
+    ctx.beginPath(); ctx.roundRect(doorX, doorY, doorW, doorH, 3); ctx.fill();
+    ctx.strokeStyle = occupied ? "rgba(53,196,141,.65)" : "#454c5a"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(154,149,138,.35)";
+    for (let ly = doorY + 6; ly < doorY + doorH - 3; ly += 6) {
+      ctx.beginPath(); ctx.moveTo(doorX + 3, ly); ctx.lineTo(doorX + doorW - 3, ly); ctx.stroke();
+    }
+    // faixa zebrada na base da porta
+    const hzY = doorY + doorH - 5;
+    for (let hx = doorX + 2; hx < doorX + doorW - 4; hx += 8) {
+      ctx.fillStyle = ((hx / 8) | 0) % 2 ? "#ffb224" : "#14161a";
+      ctx.fillRect(hx, hzY, 6, 3);
+    }
+    // placa da doca + luz de status
+    ctx.fillStyle = "#f2ede3";
+    ctx.font = `700 ${d + 1 >= 10 ? 9 : 10}px "IBM Plex Mono", monospace`; ctx.textAlign = "center";
+    ctx.fillText(`D${d + 1}`, doorX + doorW / 2 - 3, doorY + 12);
+    ctx.textAlign = "left";
+    const lampX = doorX + doorW - 6, lampY = doorY + 7;
+    if (occupied) {
+      ctx.fillStyle = "rgba(53,196,141,.35)";
+      ctx.beginPath(); ctx.arc(lampX, lampY, 7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = occupied ? "#35c48d" : "#454c5a";
+    ctx.beginPath(); ctx.arc(lampX, lampY, 3, 0, Math.PI * 2); ctx.fill();
+    // plataforma niveladora quando há caminhão encostado
+    if (occupied) {
+      ctx.fillStyle = "#454c5a";
+      ctx.fillRect(dockTruckX + truckW - 2, cy + truckH * 0.28, 8, 4);
     }
   }
-  // suavização de movimento (desligada com reduced-motion)
+
+  /* ---- posições-alvo ---- */
+  const targets = new Map();
+  const hiddenQueue = Math.max(0, queue.length - (queueCapacity - (queue.length > queueCapacity ? 1 : 0)));
+  const visibleQueue = queue.slice(0, queue.length - hiddenQueue);
+  visibleQueue.forEach((tr, i) => {
+    const row = Math.floor(i / queueCols);
+    const col = row % 2 === 0 ? queueCols - 1 - (i % queueCols) : i % queueCols;
+    targets.set(tr.id, { x: slotX(col), y: slotY(row), state: "fila", queuePos: i + 1, flip: 1 });
+  });
+  for (const tr of shift.trucks) {
+    if (tr.start <= t && t < tr.end) {
+      const cy = padTop + bayH * (tr.dock + 0.5);
+      targets.set(tr.id, {
+        x: dockTruckX, y: cy - truckH / 2, state: "doca", flip: -1,
+        progress: (t - tr.start) / (tr.end - tr.start),
+      });
+    } else if (tr.end <= t && t < tr.end + 4) { // saindo: desce p/ a faixa e sai pela esquerda
+      const k = (t - tr.end) / 4, cy = padTop + bayH * (tr.dock + 0.5);
+      const drop = Math.min(1, k * 2.8), dropEase = drop * drop * (3 - 2 * drop);
+      targets.set(tr.id, {
+        x: dockTruckX - Math.pow(k, 0.65) * (dockTruckX + truckW + 24),
+        y: (cy - truckH / 2) + (laneY - (cy - truckH / 2)) * dropEase,
+        state: "saindo", flip: -1, fade: k > 0.72 ? 1 - (k - 0.72) / 0.28 : 1,
+      });
+    } else if (tr.arrival - 3 <= t && t < tr.arrival) { // chegando pela faixa de entrada
+      const k = (t - (tr.arrival - 3)) / 3;
+      targets.set(tr.id, { x: -truckW + k * (truckW + 16), y: laneY, state: "chegando", flip: 1 });
+    }
+  }
+
+  /* ---- suavização (desligada com reduced-motion) ---- */
+  const alpha = anim.reduced ? 1 : 1 - Math.exp(-(anim.frameDt || 1 / 60) * 10);
   for (const [id, target] of targets) {
     const cur = anim.positions.get(id);
-    if (!cur || anim.reduced) anim.positions.set(id, { ...target });
+    if (!cur) anim.positions.set(id, { ...target });
     else {
-      cur.x += (target.x - cur.x) * 0.14;
-      cur.y += (target.y - cur.y) * 0.14;
-      cur.color = target.color; cur.progress = target.progress; cur.fade = target.fade;
+      cur.x += (target.x - cur.x) * alpha;
+      cur.y += (target.y - cur.y) * alpha;
+      cur.flip = (cur.flip ?? target.flip) + (target.flip - (cur.flip ?? target.flip)) * alpha;
+      cur.state = target.state; cur.queuePos = target.queuePos;
+      cur.progress = target.progress; cur.fade = target.fade;
     }
   }
   for (const id of [...anim.positions.keys()]) if (!targets.has(id)) anim.positions.delete(id);
-  for (const [id, pos] of anim.positions) {
-    ctx.globalAlpha = pos.fade !== undefined ? Math.max(0, pos.fade) : 1;
-    drawTruck(ctx, pos.x, pos.y, truckW, truckH, id, pos.color);
-    if (pos.progress !== undefined) {
-      ctx.fillStyle = "#2c313b"; ctx.fillRect(pos.x, pos.y + truckH + 7, truckW, 4);
-      ctx.fillStyle = "#3ddc97"; ctx.fillRect(pos.x, pos.y + truckH + 7, truckW * Math.min(1, pos.progress), 4);
-    }
-    ctx.globalAlpha = 1;
+
+  // excedente da fila: resumo na última vaga, sem estourar o pátio
+  if (hiddenQueue > 0) {
+    const i = queueCapacity - 1;
+    const row = Math.floor(i / queueCols);
+    const col = row % 2 === 0 ? queueCols - 1 - (i % queueCols) : i % queueCols;
+    const bx = slotX(col), by = slotY(row);
+    ctx.fillStyle = "rgba(255,178,36,.1)";
+    ctx.beginPath(); ctx.roundRect(bx - 4, by - 4, truckW + 8, truckH + 9, 6); ctx.fill();
+    ctx.fillStyle = "#ffb224"; ctx.textAlign = "center";
+    ctx.font = '800 15px "IBM Plex Mono", monospace';
+    ctx.fillText(`+${hiddenQueue}`, bx + truckW / 2, by + truckH / 2 + 1);
+    ctx.font = '600 9px "IBM Plex Mono", monospace'; ctx.fillStyle = "#c6bfae";
+    ctx.fillText("NA FILA", bx + truckW / 2, by + truckH / 2 + 13);
+    ctx.textAlign = "left";
   }
-  // relógio e estado
+
+  const beaconOn = anim.reduced || Math.floor(t * 2) % 2 === 0;
+  // doca/fila primeiro, chegando/saindo por cima
+  const ordered = [...anim.positions.entries()]
+    .sort((a, b) => (a[1].state === "saindo" || a[1].state === "chegando" ? 1 : 0)
+                  - (b[1].state === "saindo" || b[1].state === "chegando" ? 1 : 0));
+  for (const [id, pos] of ordered) {
+    drawTruck(ctx, pos.x, pos.y, truckW, truckH, {
+      id, state: pos.state, queuePos: pos.queuePos,
+      flip: Math.abs(pos.flip) < 0.12 ? Math.sign(pos.flip || 1) * 0.12 : pos.flip,
+      fade: pos.fade !== undefined ? pos.fade : 1, beaconOn,
+    });
+    if (pos.progress !== undefined && bayH >= 42) {
+      const barY = pos.y + truckH + 7;
+      ctx.fillStyle = "#2c313b";
+      ctx.beginPath(); ctx.roundRect(pos.x, barY, truckW, 4, 2); ctx.fill();
+      ctx.fillStyle = "#35c48d";
+      ctx.beginPath(); ctx.roundRect(pos.x, barY, Math.max(4, truckW * Math.min(1, pos.progress)), 4, 2); ctx.fill();
+    }
+  }
+
+  // relógio e estado (texto curto p/ caber no mobile)
   const hh = String(Math.floor(t / 60)).padStart(2, "0"), mm = String(Math.floor(t % 60)).padStart(2, "0");
   $("relogio-turno").textContent = `${hh}:${mm}`;
-  $("estado-patio").textContent = `· ${queue.length} na fila · ${serving}/${docas} docas ocupadas`;
+  $("estado-patio").textContent = `· fila ${queue.length} · docas ${servingByDock.size}/${docas}`;
   const scrub = $("in-scrub");
   if (document.activeElement !== scrub) scrub.value = Math.round(t);
 }
+
 function drawQueueChart() {
   const canvas = $("canvas-fila");
   const { ctx, w, h } = setupCanvas(canvas);
@@ -475,7 +773,8 @@ function drawQueueChart() {
 function frame(now) {
   if (!anim.playing) return;
   if (anim.lastFrame === null) anim.lastFrame = now;
-  const dt = (now - anim.lastFrame) / 1000;
+  const dt = Math.min(0.1, (now - anim.lastFrame) / 1000);
+  anim.frameDt = dt;
   anim.lastFrame = now;
   anim.timeMin += dt * anim.speed;
   const horizon = last.params.turno * 60;

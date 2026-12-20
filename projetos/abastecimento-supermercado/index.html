@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Abastecimento de supermercado — André Medrado</title>
+  <meta name="description" content="Simulação de estoque de um produto de supermercado por 90 dias: ponto de pedido, estoque de segurança, lead time, rupturas e custos, com política de revisão contínua (Q, R) e Monte Carlo. Dados fictícios.">
+  <meta name="theme-color" content="#14161a">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <a class="voltar" href="../../">← Voltar ao portfólio</a>
+    <p class="topo-marca"><span class="marca-simbolo" aria-hidden="true">AM</span> andré medrado <span class="topo-local">RJ · BR</span></p>
+  </header>
+
+  <main id="conteudo">
+    <section class="abertura">
+      <p class="rotulo"><span class="rotulo-num">Supply chain</span> Estoque · Reposição · Nível de serviço</p>
+      <div class="abertura-grade">
+        <h1>A prateleira<br>não pode <span class="titulo-ambar">esvaziar</span></h1>
+        <div class="abertura-texto">
+          <p class="lead">Todo dia, um supermercado vende leite — uns dias mais, outros menos. Quando o estoque cai até certo ponto, alguém precisa pedir mais ao centro de distribuição, e a entrega leva alguns dias para chegar. Se pedir tarde demais, a prateleira esvazia e a venda se perde. Se pedir cedo demais, o dinheiro fica parado em caixa de leite.</p>
+          <p class="lead">Esta página simula <strong>90 dias</strong> dessa rotina com a política clássica de <strong>revisão contínua (Q, R)</strong>: o mesmo tipo de conta usada para dimensionar estoque de segurança em operações reais. Mexa nos controles e veja a prateleira encher, esvaziar — e, às vezes, faltar.</p>
+          <p class="selo-dados">Dados fictícios · produto ilustrativo (leite UHT 1 L) · cenário reproduzível por semente</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="ferramenta" aria-labelledby="titulo-ferramenta">
+      <h2 id="titulo-ferramenta" class="sr-only">Simulador de abastecimento</h2>
+      <div class="ferramenta-grade">
+
+        <form class="painel controles" id="controles" aria-label="Parâmetros da simulação">
+          <div class="painel-cabecalho">
+            <h3>Cenário</h3>
+            <span class="painel-tag">fictício</span>
+          </div>
+
+          <div class="campo">
+            <div class="campo-topo">
+              <label for="demanda">Demanda média</label>
+              <output id="demanda-valor" for="demanda">40 un./dia</output>
+            </div>
+            <input type="range" id="demanda" min="10" max="100" step="1" value="40">
+            <p class="campo-ajuda">Quantas caixas saem da prateleira num dia típico.</p>
+          </div>
+
+          <div class="campo">
+            <div class="campo-topo">
+              <label for="desvio">Variabilidade da demanda</label>
+              <output id="desvio-valor" for="desvio">±12 un.</output>
+            </div>
+            <input type="range" id="desvio" min="0" max="30" step="1" value="12">
+            <p class="campo-ajuda">O quanto a venda de um dia foge da média (desvio-padrão). Zero = todo dia igual, coisa que não existe.</p>
+          </div>
+
+          <div class="campo">
+            <div class="campo-topo">
+              <label for="leadtime">Lead time da entrega</label>
+              <output id="leadtime-valor" for="leadtime">3 dias</output>
+            </div>
+            <input type="range" id="leadtime" min="1" max="7" step="1" value="3">
+            <p class="campo-ajuda">Tempo de espera entre fazer o pedido e a mercadoria chegar do CD.</p>
+          </div>
+
+          <fieldset class="campo campo-grupo">
+            <legend>Nível de serviço desejado</legend>
+            <div class="segmentado" id="nivel-servico" role="group" aria-label="Nível de serviço desejado">
+              <button type="button" data-nivel="0.90" aria-pressed="false">90%</button>
+              <button type="button" data-nivel="0.95" aria-pressed="true">95%</button>
+              <button type="button" data-nivel="0.975" aria-pressed="false">97,5%</button>
+              <button type="button" data-nivel="0.99" aria-pressed="false">99%</button>
+            </div>
+            <p class="campo-ajuda">Probabilidade de não faltar produto durante a espera da entrega. Quanto maior, mais estoque de segurança — e mais dinheiro parado. <span id="z-texto">95% → z = 1,645.</span></p>
+          </fieldset>
+
+          <fieldset class="campo campo-grupo">
+            <legend>Tamanho do pedido (lote Q)</legend>
+            <div class="segmentado" id="politica" role="group" aria-label="Política de lote">
+              <button type="button" data-politica="auto" aria-pressed="true">Automático (LEC)</button>
+              <button type="button" data-politica="manual" aria-pressed="false">Manual</button>
+            </div>
+            <div class="campo campo-interno" id="campo-lote" hidden>
+              <div class="campo-topo">
+                <label for="lote">Lote por pedido</label>
+                <output id="lote-valor" for="lote">400 un.</output>
+              </div>
+              <input type="range" id="lote" min="50" max="900" step="10" value="400">
+            </div>
+            <p class="campo-ajuda" id="lote-ajuda">Automático usa o lote econômico (LEC): equilibra o custo de pedir com o custo de manter estoque.</p>
+          </fieldset>
+
+          <details class="custos">
+            <summary>Custos assumidos (fictícios)</summary>
+            <div class="custos-grade">
+              <div class="campo">
+                <label for="custo-pedido">Custo por pedido (R$)</label>
+                <input type="number" id="custo-pedido" min="0" max="1000" step="5" value="60" inputmode="decimal">
+                <p class="campo-ajuda">Processar, separar e transportar cada pedido.</p>
+              </div>
+              <div class="campo">
+                <label for="custo-manter">Manter 1 un./dia (R$)</label>
+                <input type="number" id="custo-manter" min="0" max="1" step="0.01" value="0.03" inputmode="decimal">
+                <p class="campo-ajuda">Capital parado, espaço e perdas, por caixa e por dia.</p>
+              </div>
+              <div class="campo">
+                <label for="custo-falta">Falta por unidade (R$)</label>
+                <input type="number" id="custo-falta" min="0" max="50" step="0.5" value="2.5" inputmode="decimal">
+                <p class="campo-ajuda">Margem perdida quando o cliente não encontra o produto.</p>
+              </div>
+            </div>
+          </details>
+
+          <div class="campo campo-semente">
+            <label for="semente">Semente do cenário</label>
+            <div class="semente-linha">
+              <input type="number" id="semente" min="1" max="999999" step="1" value="7" inputmode="numeric">
+              <button type="button" class="botao botao-secundario" id="aplicar-semente">Aplicar</button>
+            </div>
+            <p class="campo-ajuda">Mesma semente, mesma sequência de vendas — dá para reproduzir qualquer cenário.</p>
+          </div>
+
+          <div class="acoes">
+            <button type="submit" class="botao botao-primario" id="simular">Simular 90 dias</button>
+            <button type="button" class="botao botao-secundario" id="novo-cenario">Novo cenário</button>
+          </div>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="palco">
+          <div class="kpis" aria-label="Indicadores do cenário">
+            <article class="kpi">
+              <p class="kpi-rotulo">Nível de serviço atingido</p>
+              <p class="kpi-valor" id="kpi-servico">—</p>
+              <p class="kpi-nota" id="kpi-servico-nota">da demanda atendida</p>
+            </article>
+            <article class="kpi">
+              <p class="kpi-rotulo">Dias com ruptura</p>
+              <p class="kpi-valor" id="kpi-ruptura">—</p>
+              <p class="kpi-nota" id="kpi-ruptura-nota">prateleira vazia</p>
+            </article>
+            <article class="kpi">
+              <p class="kpi-rotulo">Estoque médio</p>
+              <p class="kpi-valor" id="kpi-estoque">—</p>
+              <p class="kpi-nota" id="kpi-estoque-nota">unidades em prateleira</p>
+            </article>
+            <article class="kpi">
+              <p class="kpi-rotulo">Custo total (90 dias)</p>
+              <p class="kpi-valor" id="kpi-custo">—</p>
+              <p class="kpi-nota" id="kpi-custo-nota">pedir + manter + faltar</p>
+            </article>
+          </div>
+
+          <figure class="painel prateleira-painel">
+            <div class="painel-cabecalho">
+              <h3>Prateleira — leite UHT 1 L</h3>
+              <span class="painel-tag" id="prateleira-tag">dia 90 de 90</span>
+            </div>
+            <div class="prateleira-caixa">
+              <div class="gondola" id="gondola" role="img" aria-label="Prateleira visual do produto"></div>
+              <div class="prateleira-lado">
+                <p class="leitura-dia" id="leitura-dia">—</p>
+                <p class="leitura-detalhe" id="leitura-detalhe">—</p>
+                <p class="selo-ruptura" id="selo-ruptura" hidden>Prateleira vazia neste dia</p>
+              </div>
+            </div>
+            <div class="reprodutor">
+              <button type="button" class="botao botao-secundario botao-play" id="play" aria-pressed="false">▶ Reproduzir os 90 dias</button>
+              <div class="campo campo-dia">
+                <label for="dia" class="sr-only">Dia da simulação</label>
+                <input type="range" id="dia" min="1" max="90" step="1" value="90">
+              </div>
+            </div>
+            <figcaption class="legenda-nota">Cada caixa desenhada representa uma fração do estoque máximo do cenário; os contornos vazios mostram o espaço livre. Arraste o controle ou reproduza para ver a prateleira encher na chegada do pedido e esvaziar com as vendas.</figcaption>
+          </figure>
+
+          <figure class="painel grafico-painel">
+            <div class="painel-cabecalho">
+              <h3>Estoque ao longo dos dias</h3>
+              <span class="painel-tag" id="grafico-tag">semente 7</span>
+            </div>
+            <div class="grafico-caixa">
+              <svg id="grafico" viewBox="0 0 720 330" role="img" aria-labelledby="grafico-titulo grafico-desc">
+                <title id="grafico-titulo">Nível de estoque em 90 dias</title>
+                <desc id="grafico-desc">Gráfico de linha do estoque ao fim de cada dia, com a linha do ponto de pedido e os dias de ruptura destacados.</desc>
+              </svg>
+              <div class="grafico-dica" id="grafico-dica" hidden></div>
+            </div>
+            <figcaption class="grafico-legenda">
+              <span class="legenda-item"><span class="legenda-linha" aria-hidden="true"></span> Estoque no fim do dia</span>
+              <span class="legenda-item"><span class="legenda-tracejada" aria-hidden="true"></span> Ponto de pedido (R)</span>
+              <span class="legenda-item"><span class="legenda-pedido" aria-hidden="true"></span> Pedido feito</span>
+              <span class="legenda-item"><span class="legenda-chegada" aria-hidden="true"></span> Entrega chegou</span>
+              <span class="legenda-item"><span class="legenda-ruptura" aria-hidden="true"></span> Dia com ruptura</span>
+            </figcaption>
+            <p class="grafico-resumo" id="grafico-resumo"></p>
+          </figure>
+
+          <section class="painel custo-painel" aria-labelledby="titulo-custo">
+            <div class="painel-cabecalho">
+              <h3 id="titulo-custo">Para onde foi o dinheiro</h3>
+              <span class="painel-tag" id="pedidos-tag">— pedidos</span>
+            </div>
+            <div class="custo-barra" id="custo-barra" role="img" aria-label="Divisão do custo total entre pedir, manter e faltar"></div>
+            <ul class="custo-lista">
+              <li><span class="custo-cor custo-cor-pedir" aria-hidden="true"></span> Pedir <strong id="custo-pedir-valor">—</strong> <span class="custo-nota" id="custo-pedir-nota"></span></li>
+              <li><span class="custo-cor custo-cor-manter" aria-hidden="true"></span> Manter estoque <strong id="custo-manter-valor">—</strong> <span class="custo-nota">capital e espaço parados na prateleira</span></li>
+              <li><span class="custo-cor custo-cor-falta" aria-hidden="true"></span> Faltar produto <strong id="custo-falta-valor">—</strong> <span class="custo-nota" id="custo-falta-nota"></span></li>
+            </ul>
+            <p class="custo-leitura" id="custo-leitura"></p>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="leitura" aria-labelledby="titulo-leitura">
+      <p class="rotulo">Leitura guiada</p>
+      <h2 id="titulo-leitura">Traduzindo o jargão</h2>
+      <div class="leitura-grade">
+        <article class="cartao">
+          <h3>Lead time = tempo de espera</h3>
+          <p>É o intervalo entre apertar o botão “pedir” e a mercadoria estar na prateleira. Nesse meio-tempo a loja continua vendendo — por isso o pedido precisa sair <em>antes</em> de o estoque acabar.</p>
+        </article>
+        <article class="cartao">
+          <h3>Ponto de pedido = sinal de “pede agora”</h3>
+          <p>Quando o estoque (somado ao que já está a caminho) cai até esse nível, um novo pedido é disparado. Ele cobre a venda esperada durante a espera, mais uma folga para imprevistos.</p>
+        </article>
+        <article class="cartao">
+          <h3>Estoque de segurança = a folga</h3>
+          <p>É o colchão para os dias em que a venda dispara. Folga maior, menos ruptura — mas mais dinheiro parado. O nível de serviço é justamente o tamanho dessa aposta.</p>
+        </article>
+        <article class="cartao">
+          <h3>Ruptura = prateleira vazia</h3>
+          <p>O cliente não encontra o produto, compra outra marca ou vai embora. Na simulação, essa venda é perdida e entra na conta como custo de falta.</p>
+        </article>
+      </div>
+      <p class="leitura-cenario" id="leitura-cenario"></p>
+    </section>
+
+    <section class="conta" aria-labelledby="titulo-conta">
+      <p class="rotulo">A conta, preenchida</p>
+      <h2 id="titulo-conta">De onde sai o ponto de pedido</h2>
+      <div class="conta-grade">
+        <div class="painel formula">
+          <p class="formula-linha"><span class="formula-nome">Demanda na espera</span> <span class="formula-conta" id="f-demanda-espera">—</span></p>
+          <p class="formula-linha"><span class="formula-nome">Estoque de segurança</span> <span class="formula-conta" id="f-seguranca">—</span></p>
+          <p class="formula-linha formula-total"><span class="formula-nome">Ponto de pedido (R)</span> <span class="formula-conta" id="f-ponto">—</span></p>
+          <p class="formula-linha"><span class="formula-nome">Lote (Q)</span> <span class="formula-conta" id="f-lote">—</span></p>
+          <p class="formula-nota" id="f-nota"></p>
+        </div>
+        <div class="conta-texto">
+          <p>A fórmula é a da <strong>política de revisão contínua (Q, R)</strong>, também chamada de modelo do ponto de pedido:</p>
+          <p class="formula-geral">R = μ<sub>L</sub> + z · σ<sub>L</sub> &nbsp;·&nbsp; σ<sub>L</sub> = σ · √L &nbsp;·&nbsp; Q<sub>LEC</sub> = √(2 · D · S / H)</p>
+          <ul>
+            <li><strong>μ</strong> e <strong>σ</strong> — média e desvio-padrão da demanda diária;</li>
+            <li><strong>L</strong> — lead time em dias; a incerteza cresce com √L, não com L;</li>
+            <li><strong>z</strong> — fator do nível de serviço na curva normal (90% → 1,282; 95% → 1,645; 97,5% → 1,960; 99% → 2,326);</li>
+            <li><strong>D, S, H</strong> — demanda anual, custo por pedido e custo de manter uma unidade por um ano, no lote econômico.</li>
+          </ul>
+          <p>Repare no efeito prático: dobrar o lead time não dobra a folga necessária — multiplica por √2 ≈ 1,41. Já subir o nível de serviço de 95% para 99% aumenta o estoque de segurança em cerca de 41%. Segurança custa, e custa de forma não linear.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="montecarlo" aria-labelledby="titulo-mc">
+      <p class="rotulo">Monte Carlo</p>
+      <h2 id="titulo-mc">Um cenário é sorte. Duzentos, é estatística.</h2>
+      <p class="secao-lead">A simulação acima é <em>uma</em> sequência possível de vendas. Para julgar a política — e não a sorte da semente — repetimos os mesmos 90 dias <strong>200 vezes</strong>, cada vez com vendas sorteadas de novo (réplicas derivadas da semente). É assim que se estima o nível de serviço de verdade.</p>
+      <div class="mc-grade" id="mc-grade">
+        <article class="kpi">
+          <p class="kpi-rotulo">Serviço médio (200 réplicas)</p>
+          <p class="kpi-valor" id="mc-servico">—</p>
+          <p class="kpi-nota" id="mc-servico-nota">—</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi-rotulo">Réplicas com alguma ruptura</p>
+          <p class="kpi-valor" id="mc-ruptura">—</p>
+          <p class="kpi-nota" id="mc-ruptura-nota">—</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi-rotulo">Custo médio em 90 dias</p>
+          <p class="kpi-valor" id="mc-custo">—</p>
+          <p class="kpi-nota" id="mc-custo-nota">—</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi-rotulo">Estoque médio típico</p>
+          <p class="kpi-valor" id="mc-estoque">—</p>
+          <p class="kpi-nota">média entre as réplicas</p>
+        </article>
+      </div>
+      <p class="mc-leitura" id="mc-leitura"></p>
+    </section>
+
+    <section class="metodo" aria-labelledby="titulo-metodo">
+      <p class="rotulo">Método e limites</p>
+      <h2 id="titulo-metodo">Como a simulação funciona — e onde ela simplifica</h2>
+      <div class="metodo-grade">
+        <div>
+          <h3>Regras do jogo</h3>
+          <ol>
+            <li>Cada dia começa com a chegada dos pedidos cujo lead time venceu.</li>
+            <li>A demanda do dia é sorteada de uma normal com a média e o desvio escolhidos (arredondada, nunca negativa), usando gerador com semente fixa — o mesmo cenário sempre se repete.</li>
+            <li>Vende-se o que há na prateleira; o que falta é <strong>venda perdida</strong> (o estoque nunca fica negativo e toda falta é registrada e custeada).</li>
+            <li>Ao fim do dia, se estoque + pedidos a caminho ≤ ponto de pedido, dispara-se um novo pedido de Q unidades (mais de um lote, se necessário para sair da zona de disparo).</li>
+            <li>Custos: fixo por pedido, por unidade-dia mantida (sobre o estoque médio diário) e por unidade em falta.</li>
+          </ol>
+        </div>
+        <div>
+          <h3>Limitações honestas</h3>
+          <ul>
+            <li><strong>Lead time fixo.</strong> Na prática ele também varia; com lead time aleatório, o estoque de segurança precisaria cobrir as duas incertezas.</li>
+            <li><strong>Demanda estacionária e normal.</strong> Promoções, fim de semana, sazonalidade e perecibilidade (validade do leite!) ficaram de fora.</li>
+            <li><strong>Um produto só.</strong> Sem substituição entre marcas, sem limite de espaço de gôndola nem de caminhão, sem pedido mínimo do fornecedor.</li>
+            <li><strong>Nível de serviço ≠ atendimento.</strong> O z garante a probabilidade de não faltar <em>durante a espera</em>; o percentual da demanda atendida (fill rate) costuma sair maior — compare os dois na página.</li>
+            <li><strong>Revisão no fechamento do dia.</strong> A fórmula supõe disparo instantâneo ao cruzar o ponto de pedido; aqui o cruzamento só é percebido no fim do dia, então o serviço realizado fica um pouco abaixo do teórico — o Monte Carlo mostra esse efeito em vez de escondê-lo.</li>
+            <li>Os custos são valores ilustrativos para mostrar o trade-off, não dados de nenhuma rede real.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="nota-bastidor">Na operação, a pergunta raramente é “qual o estoque ideal?” e sim “quanto custa errar para cada lado?”. É esse equilíbrio — ruptura de um lado, capital parado do outro — que a política (Q, R) coloca em números. — André</p>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <a class="voltar" href="../../">← Voltar ao portfólio</a>
+    <p>Simulação educacional com dados fictícios · Política (Q, R) · Monte Carlo com 200 réplicas · Roda inteiramente no navegador</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -85,11 +85,11 @@ function calcularOEE(linha, turno) {
   const tempoProdutivo = pecasBoas * ciclo;
 
   const perdas = [
-    { categoria: "Paradas não planejadas", curto: "Paradas", minutos: c.paradas, fator: "Disponibilidade" },
-    { categoria: "Setup / troca de formato", curto: "Setup", minutos: c.setup, fator: "Disponibilidade" },
-    { categoria: "Microparadas", curto: "Microparadas", minutos: c.micro, fator: "Performance" },
-    { categoria: "Velocidade reduzida", curto: "Veloc. reduzida", minutos: c.velocidade, fator: "Performance" },
-    { categoria: "Retrabalho / refugo", curto: "Refugo/retrab.", minutos: refugoUn * ciclo, fator: "Qualidade" }
+    { categoria: "Paradas inesperadas", curto: "Paradas", detalhe: "quebra, falta de material…", minutos: c.paradas, fator: "Disponibilidade" },
+    { categoria: "Troca de formato e preparo (setup)", curto: "Troca/setup", detalhe: "tempo de preparar a linha", minutos: c.setup, fator: "Disponibilidade" },
+    { categoria: "Paradinhas curtas (microparadas)", curto: "Paradinhas", detalhe: "travamentos rápidos, ajustes", minutos: c.micro, fator: "Performance" },
+    { categoria: "Ritmo menor que o ideal", curto: "Ritmo menor", detalhe: "rodando devagar para não parar", minutos: c.velocidade, fator: "Performance" },
+    { categoria: "Peças com defeito (refugo/retrabalho)", curto: "Defeito", detalhe: "tempo gasto no que não serve", minutos: refugoUn * ciclo, fator: "Qualidade" }
   ].sort((a, b) => b.minutos - a.minutos);
 
   const totalPerdas = perdas.reduce((s, p) => s + p.minutos, 0);
@@ -232,64 +232,111 @@ function renderizarTextos() {
   const c = oee.cenario;
 
   $("contexto-cenario").textContent =
-    `Linha ${linha} (${LINHAS[linha].perfil}) · ${TURNOS[turno]} · ciclo ideal ${fmtNum(oee.ciclo, 2)} min/un (${fmtInt(60 / oee.ciclo)} un/h).`;
+    `Você está vendo: Linha ${linha} (${LINHAS[linha].perfil}), ${TURNOS[turno]}. ` +
+    `No ritmo ideal, ela faz ${fmtInt(60 / oee.ciclo)} embalagens por hora.`;
 
+  /* Resposta grande + barra dos 100 minutos */
+  const por100 = (minutos) => (minutos / TEMPO_PLANEJADO) * 100;
+  const minParada = c.paradas + c.setup;
+  const minRitmo = c.micro + c.velocidade;
+  const minDefeito = oee.refugoUn * oee.ciclo;
+  $("resposta-cenario").textContent = `· Linha ${linha}, ${turno}º turno`;
+  $("resposta-oee").textContent = fmtNum(por100(oee.tempoProdutivo), 1);
+  $("resposta-frase").innerHTML =
+    `viram produto bom. Os outros <strong>${fmtNum(100 - por100(oee.tempoProdutivo), 1)} minutos</strong> ` +
+    `se perdem no caminho — e esta página mostra onde.`;
+  const segmentos = [
+    ["bom", oee.tempoProdutivo, "Produto bom", "o que a gente quer"],
+    ["parada", minParada, "Máquina parada", "paradas + troca de formato"],
+    ["ritmo", minRitmo, "Ritmo menor", "paradinhas + rodando devagar"],
+    ["defeito", minDefeito, "Defeito", "tempo gasto em peça ruim"]
+  ];
+  segmentos.forEach(([chave, minutos]) => {
+    const seg = document.querySelector(`#barra-100 [data-seg="${chave}"]`);
+    if (seg) seg.style.width = por100(minutos).toFixed(2) + "%";
+  });
+  $("legenda-100").innerHTML = segmentos.map(([chave, minutos, rotulo, detalhe]) =>
+    `<li><span class="swatch swatch--${chave}" aria-hidden="true"></span><span>` +
+    `<strong>${fmtNum(por100(minutos), 1)} min</strong>${rotulo} — ${detalhe}` +
+    `<span class="legend-real">no turno inteiro: ${fmtNum(minutos, minutos % 1 ? 1 : 0)} de ${TEMPO_PLANEJADO} min</span></span></li>`
+  ).join("");
+
+  /* As três perguntas */
   $("kpi-disponibilidade").textContent = fmtPct(oee.disponibilidade);
+  $("barra-disponibilidade").style.width = (oee.disponibilidade * 100).toFixed(1) + "%";
+  $("leitura-disponibilidade").textContent =
+    `A linha rodou ${fmtInt(oee.tempoOperacao)} dos ${TEMPO_PLANEJADO} minutos do turno. ` +
+    `Os outros ${fmtInt(minParada)} foram paradas e troca de formato.`;
   $("formula-disponibilidade").textContent =
-    `${fmtInt(oee.tempoOperacao)} ÷ ${TEMPO_PLANEJADO} min`;
+    `conta: ${fmtInt(oee.tempoOperacao)} ÷ ${TEMPO_PLANEJADO} min`;
   $("kpi-performance").textContent = fmtPct(oee.performance);
+  $("barra-performance").style.width = (oee.performance * 100).toFixed(1) + "%";
+  $("leitura-performance").textContent =
+    `Rodando, ela rendeu como se tivesse trabalhado ${fmtInt(oee.tempoOperacao - minRitmo)} minutos no ritmo ideal. ` +
+    `Paradinhas e ritmo menor comeram ${fmtInt(minRitmo)} minutos.`;
   $("formula-performance").textContent =
-    `${fmtNum(oee.ciclo, 2)} × ${fmtInt(oee.producaoTotal)} ÷ ${fmtInt(oee.tempoOperacao)} min`;
+    `conta: ${fmtNum(oee.ciclo, 2)} min/un × ${fmtInt(oee.producaoTotal)} un ÷ ${fmtInt(oee.tempoOperacao)} min`;
   $("kpi-qualidade").textContent = fmtPct(oee.qualidade);
+  $("barra-qualidade").style.width = (oee.qualidade * 100).toFixed(1) + "%";
+  $("leitura-qualidade").textContent =
+    `Saíram ${fmtInt(oee.producaoTotal)} embalagens; ${fmtInt(oee.pecasBoas)} boas de primeira ` +
+    `e ${fmtInt(oee.refugoUn)} com defeito.`;
   $("formula-qualidade").textContent =
-    `${fmtInt(oee.pecasBoas)} ÷ ${fmtInt(oee.producaoTotal)} un`;
+    `conta: ${fmtInt(oee.pecasBoas)} ÷ ${fmtInt(oee.producaoTotal)} embalagens`;
   $("kpi-oee").textContent = fmtPct(oee.oee);
+  $("barra-oee").style.width = (oee.oee * 100).toFixed(1) + "%";
   $("formula-oee").textContent =
-    `${fmtPct(oee.disponibilidade)} × ${fmtPct(oee.performance)} × ${fmtPct(oee.qualidade)}`;
+    `conta: ${fmtPct(oee.disponibilidade)} × ${fmtPct(oee.performance)} × ${fmtPct(oee.qualidade)}`;
 
   const fluxo = [
-    ["Tempo planejado", `${TEMPO_PLANEJADO} min`, "turno de 8 h sem a refeição"],
-    ["Tempo de operação", `${fmtInt(oee.tempoOperacao)} min`, `− ${fmtInt(c.paradas + c.setup)} min de paradas e setup`],
-    ["Produção total", `${fmtInt(oee.producaoTotal)} un`, `ciclo ideal de ${fmtNum(oee.ciclo, 2)} min/un`],
-    ["Peças boas", `${fmtInt(oee.pecasBoas)} un`, `− ${fmtInt(oee.refugoUn)} un de refugo/retrabalho`],
-    ["Tempo plenamente produtivo", `${fmtNum(oee.tempoProdutivo, 1)} min`, "peças boas × ciclo ideal"]
+    ["Turno inteiro", `${TEMPO_PLANEJADO} min`, "7h30 de produção planejada"],
+    ["Máquina rodando", `${fmtInt(oee.tempoOperacao)} min`, `<span class="flow-loss">− ${fmtInt(minParada)} min</span> de paradas e troca de formato`],
+    ["No ritmo ideal, seria…", `${fmtInt(oee.tempoOperacao - minRitmo)} min`, `<span class="flow-loss">− ${fmtInt(minRitmo)} min</span> de paradinhas e ritmo menor`],
+    ["Embalagens que saíram", `${fmtInt(oee.producaoTotal)} un`, `<span class="flow-loss">− ${fmtInt(oee.refugoUn)} un</span> com defeito`],
+    ["Tempo que virou produto bom", `${fmtNum(oee.tempoProdutivo, 1)} min`, `${fmtInt(oee.pecasBoas)} embalagens boas × ritmo ideal`]
   ];
-  $("fluxo-tempo").innerHTML = fluxo.map(([rotulo, valor, nota]) =>
-    `<li><span class="flow-step-label">${rotulo}</span><span class="flow-step-value">${valor}</span><span class="flow-step-note">${nota}</span></li>`
+  $("fluxo-tempo").innerHTML = fluxo.map(([rotulo, valor, nota], i) =>
+    `<li${i === fluxo.length - 1 ? ' class="is-final"' : ""}><span class="flow-step-label">${rotulo}</span><span class="flow-step-value">${valor}</span><span class="flow-step-note">${nota}</span></li>`
   ).join("");
 
   $("conferencia-oee").innerHTML =
-    `Conferência: <strong>${fmtPct(oee.disponibilidade)} × ${fmtPct(oee.performance)} × ${fmtPct(oee.qualidade)} = ${fmtPct(oee.oee)}</strong>` +
-    ` &nbsp;·&nbsp; o mesmo OEE sai de ${fmtNum(oee.tempoProdutivo, 1)} min produtivos ÷ ${TEMPO_PLANEJADO} min planejados.`;
+    `Conferindo de dois jeitos: <strong>${fmtPct(oee.disponibilidade)} × ${fmtPct(oee.performance)} × ${fmtPct(oee.qualidade)} = ${fmtPct(oee.oee)}</strong>` +
+    ` — e também ${fmtNum(oee.tempoProdutivo, 1)} min bons ÷ ${TEMPO_PLANEJADO} min de turno = ${fmtPct(oee.oee)}. ` +
+    `É o mesmo número da barra lá de cima: ${fmtNum(por100(oee.tempoProdutivo), 1)} de cada 100 minutos.`;
 
   /* Tabela do Pareto */
   const corpo = document.querySelector("#tabela-pareto tbody");
   corpo.innerHTML = oee.perdas.map((p, i) =>
-    `<tr><td><span class="rank" aria-hidden="true">${i + 1}</span>${p.categoria}</td>` +
+    `<tr><td><span class="rank" aria-hidden="true">${i + 1}</span>${p.categoria}<span class="legend-real">${p.detalhe}</span></td>` +
     `<td class="num">${fmtNum(p.minutos, 1)}</td><td class="num">${fmtPct(p.percentual)}</td>` +
     `<td class="num">${fmtPct(p.acumulado)}</td></tr>`
   ).join("");
   document.querySelector("#tabela-pareto tfoot").innerHTML =
-    `<tr><td>Total de perdas</td><td class="num">${fmtNum(oee.totalPerdas, 1)}</td><td class="num">100,0%</td><td class="num">—</td></tr>`;
+    `<tr><td>Total roubado do turno</td><td class="num">${fmtNum(oee.totalPerdas, 1)}</td><td class="num">100,0%</td><td class="num">—</td></tr>`;
 
   const [primeira, segunda] = oee.perdas;
+  $("pareto-destaque").innerHTML =
+    `Os dois primeiros problemas — <strong>${primeira.categoria.toLowerCase()}</strong> e ` +
+    `<strong>${segunda.categoria.toLowerCase()}</strong> — roubam <strong>${fmtNum(primeira.minutos + segunda.minutos, 0)} minutos</strong> do turno, ` +
+    `ou seja, <strong>${fmtPct(segunda.acumulado, 0)} de tudo que se perde</strong>. ` +
+    `Resolver só esses dois já muda o jogo; o resto é cauda.`;
   $("pareto-leitura").textContent =
-    `Leitura: ${primeira.categoria.toLowerCase()} e ${segunda.categoria.toLowerCase()} somam ` +
-    `${fmtPct(segunda.acumulado, 0)} das perdas (${fmtNum(primeira.minutos + segunda.minutos, 0)} de ${fmtNum(oee.totalPerdas, 0)} min equivalentes). ` +
-    `É aí que um plano de ação rende mais por esforço — o restante é cauda.`;
+    `Como ler a última coluna: ela vai somando. Na segunda linha, ela já mostra ${fmtPct(segunda.acumulado, 0)} — ` +
+    `é a prova de que poucos problemas concentram quase toda a perda.`;
   $("pareto-legenda").textContent =
-    `Barras: minutos equivalentes por categoria (âmbar = as duas maiores). Linha: percentual acumulado das perdas. ` +
-    `Total perdido no turno: ${fmtNum(oee.totalPerdas, 1)} min equivalentes de ${TEMPO_PLANEJADO} planejados.`;
+    `Cada barra é um problema, com os minutos que ele rouba do turno (âmbar = os dois maiores). ` +
+    `A linha branca vai somando: onde ela passa de 80%, você já cobriu a maior parte das perdas. ` +
+    `No total, perdem-se ${fmtNum(oee.totalPerdas, 0)} dos ${TEMPO_PLANEJADO} minutos do turno.`;
 
   /* Tabela de limites */
   const lim = cep.lim;
   $("tabela-limites").querySelector("tbody").innerHTML = [
-    ["Linha central (média da Fase I)", fmtNum(lim.cl, 2) + " g"],
-    ["Amplitude móvel média (AM̄)", fmtNum(lim.amBar, 2) + " g"],
-    ["σ̂ estimado (AM̄ ÷ 1,128)", fmtNum(lim.sigmaHat, 2) + " g"],
-    ["Limite superior de controle (+3σ)", fmtNum(lim.lsc, 2) + " g"],
-    ["Limite inferior de controle (−3σ)", fmtNum(lim.lic, 2) + " g"],
-    ["Amostras", `${N_AMOSTRAS} (Fase I 1–${FASE_I} · Fase II ${FASE_I + 1}–${N_AMOSTRAS})`]
+    ["Peso típico no começo do turno (linha central)", fmtNum(lim.cl, 2) + " g"],
+    ["Oscilação normal de uma pesagem para a vizinha", fmtNum(lim.amBar, 2) + " g"],
+    ["Desvio típico estimado (σ̂ = oscilação ÷ 1,128)", fmtNum(lim.sigmaHat, 2) + " g"],
+    ["Teto da faixa normal (limite superior, +3σ)", fmtNum(lim.lsc, 2) + " g"],
+    ["Piso da faixa normal (limite inferior, −3σ)", fmtNum(lim.lic, 2) + " g"],
+    ["Pesagens", `${N_AMOSTRAS} (1–${FASE_I} aprendendo · ${FASE_I + 1}–${N_AMOSTRAS} vigiando)`]
   ].map(([k, v]) => `<tr><td>${k}</td><td class="num">${v}</td></tr>`).join("");
 
   renderizarViolacoes();
@@ -298,40 +345,59 @@ function renderizarTextos() {
 function renderizarViolacoes() {
   const { cep } = estado;
   const caixa = $("violacoes");
+  const veredito = $("veredito-cep");
+  const iconeAlerta = `<span class="verdict-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2.5 20h19L12 3z"/><path d="M12 10v4M12 17.5v.5"/></svg></span>`;
+  const iconeOk = `<span class="verdict-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></span>`;
+
   if (!cep.violacoes.length) {
+    veredito.className = "verdict verdict--ok";
+    veredito.innerHTML = iconeOk +
+      `<p><strong>Tudo dentro do normal.</strong> O peso oscilou, como sempre oscila, mas nenhum sinal acendeu: ` +
+      `não há evidência de que algo tenha mudado neste turno. Se o tempo bom está baixo, o problema é a perda ` +
+      `de todo dia (Passo 2), não uma mudança escondida.</p>`;
     caixa.innerHTML =
-      `<div class="stable-box"><p><strong>Processo sob controle estatístico</strong> neste cenário: ` +
-      `nenhuma regra disparou na Fase II (amostras ${FASE_I + 1}–${N_AMOSTRAS}). ` +
-      `A variação do peso é só causa comum — mexer no ajuste a cada pesagem só pioraria. ` +
-      `Se o OEE está baixo, o problema é perda crônica de tempo, não instabilidade.</p></div>`;
+      `<div class="stable-box"><p><strong>Nenhum aviso</strong> nas pesagens ${FASE_I + 1}–${N_AMOSTRAS}. ` +
+      `A variação do peso é só a oscilação normal do processo — ficar ajustando a máquina a cada pesagem ` +
+      `só aumentaria essa oscilação.</p></div>`;
     return;
   }
+
+  const primeiraAmostra = Math.min(...cep.violacoes.map((v) => v.primeira + 1));
+  veredito.className = "verdict verdict--alerta";
+  veredito.innerHTML = iconeAlerta +
+    `<p><strong>Algo mudou de verdade — o aviso acendeu na pesagem ${primeiraAmostra}.</strong> ` +
+    `Não é só oscilação normal: o termômetro acendeu ${cep.violacoes.length === 1 ? "um sinal" : cep.violacoes.length + " sinais"} ` +
+    `(pontos vermelhos no gráfico). Isso tem nome técnico — <strong>causa especial</strong>: ` +
+    `alguma coisa específica mudou ali, como lote novo, um ajuste ou desgaste. ` +
+    `O próximo passo é descobrir o quê, antes de mexer na máquina.</p>`;
+
   const textos = {
     R1: (v) => ({
-      titulo: "Ponto além dos limites de controle",
-      corpo: `Amostra(s) ${v.indices.map((i) => i + 1).join(", ")} fora da faixa de ±3σ ` +
-        `(${fmtNum(cep.lim.lic, 1)}–${fmtNum(cep.lim.lsc, 1)} g). Um ponto assim tem probabilidade de ~0,3% ` +
-        `num processo estável: é sinal de causa especial, não de azar.`
+      titulo: "Sinal 1 — pesagem fora da faixa normal",
+      corpo: `A(s) pesagem(ns) ${v.indices.map((i) => i + 1).join(", ")} saiu(íram) da faixa de ` +
+        `${fmtNum(cep.lim.lic, 1)} a ${fmtNum(cep.lim.lsc, 1)} g. Num processo sem mudanças, isso aconteceria ` +
+        `umas 3 vezes em cada 1.000 pesagens: é improvável demais para ser azar.`
     }),
     R2: (v) => ({
-      titulo: "Sequência do mesmo lado da linha central",
-      corpo: `Oito ou mais pontos seguidos ${v.lado > 0 ? "acima" : "abaixo"} da média da Fase I, ` +
-        `sequência completada na amostra ${v.primeira + 1}. Nenhum ponto isolado assusta, mas a sequência ` +
-        `denuncia deslocamento da média — a dosadora passou a mirar outro peso.`
+      titulo: "Sinal 2 — sequência do mesmo lado",
+      corpo: `Oito ou mais pesagens seguidas ${v.lado > 0 ? "acima" : "abaixo"} do peso típico, ` +
+        `sequência completada na pesagem ${v.primeira + 1}. Nenhuma pesagem sozinha assusta, mas juntas elas ` +
+        `denunciam que a máquina passou a mirar outro peso.`
     }),
     R3: (v) => ({
-      titulo: "Pontos na zona externa (±2σ a ±3σ)",
-      corpo: `2 de 3 pontos além de ${v.lado > 0 ? "+2σ" : "−2σ"}, janela completada na amostra ${v.primeira + 1}. ` +
-        `É o aviso antecipado do deslocamento, antes de qualquer ponto cruzar o limite de 3σ.`
+      titulo: "Sinal 3 — pesagens perto da borda",
+      corpo: `2 de 3 pesagens encostadas na borda ${v.lado > 0 ? "de cima" : "de baixo"} da faixa, ` +
+        `janela completada na pesagem ${v.primeira + 1}. É o aviso antecipado: a mudança aparece ` +
+        `antes de qualquer pesagem sair da faixa.`
     })
   };
   caixa.innerHTML = cep.violacoes.map((v) => {
     const t = textos[v.regra](v);
-    return `<div class="violation"><p><span class="violation-tag">${v.regra} · amostra ${v.primeira + 1}</span></p>` +
+    return `<div class="violation"><p><span class="violation-tag">Aviso na pesagem ${v.primeira + 1}</span></p>` +
       `<p><strong>${t.titulo}.</strong> ${t.corpo}</p></div>`;
   }).join("") +
-    `<p class="table-note">Conduta: registrar o que mudou por volta da primeira violação (troca de lote, ajuste, ` +
-    `manutenção, operador) antes de corrigir o processo. Sem causa identificada, não se recalculam os limites.</p>`;
+    `<p class="table-note">O que fazer: anotar o que mudou por volta do primeiro aviso (troca de lote, ajuste, ` +
+    `manutenção, operador) antes de corrigir qualquer coisa. E nada de “recalibrar” a faixa normal para o aviso sumir.</p>`;
 }
 
 /* ---------- Gráficos SVG (largura real do contêiner) ---------- */
@@ -347,7 +413,7 @@ function desenharPareto() {
   const caixa = $("grafico-pareto");
   const largura = Math.max(300, caixa.clientWidth);
   const altura = largura < 560 ? 340 : 400;
-  const m = { topo: 28, direita: 48, baixo: largura < 560 ? 72 : 56, esquerda: 44 };
+  const m = { topo: 28, direita: 60, baixo: largura < 560 ? 72 : 56, esquerda: 44 };
   const w = largura - m.esquerda - m.direita;
   const h = altura - m.topo - m.baixo;
   const perdas = estado.oee.perdas;
@@ -367,7 +433,7 @@ function desenharPareto() {
     svg.appendChild(el("text", { class: "axis-label", x: m.esquerda + w + 8, y: yPct(i / 4) + 4 }, fmtInt(i * 25) + "%"));
   }
   svg.appendChild(el("text", { class: "axis-label", x: m.esquerda - 8, y: m.topo - 12, "text-anchor": "end" }, "min"));
-  svg.appendChild(el("text", { class: "axis-label", x: m.esquerda + w + 8, y: m.topo - 12 }, "acum."));
+  svg.appendChild(el("text", { class: "axis-label", x: m.esquerda + w + 8, y: m.topo - 12 }, "somando"));
   svg.appendChild(el("line", { class: "axis-line", x1: m.esquerda, x2: m.esquerda + w, y1: m.topo + h, y2: m.topo + h }));
 
   // Barras + rótulos
@@ -400,14 +466,14 @@ function desenharPareto() {
 
   caixa.replaceChildren(svg);
   caixa.setAttribute("aria-label",
-    `Gráfico de Pareto: ${perdas.map((p) => `${p.categoria}, ${fmtNum(p.minutos, 1)} minutos equivalentes, acumulado ${fmtPct(p.acumulado)}`).join("; ")}.`);
+    `Gráfico dos problemas que mais roubam tempo: ${perdas.map((p) => `${p.categoria}, ${fmtNum(p.minutos, 1)} minutos roubados, somando ${fmtPct(p.acumulado)} das perdas`).join("; ")}.`);
 }
 
 function desenharCEP() {
   const caixa = $("grafico-cep");
   const largura = Math.max(300, caixa.clientWidth);
   const altura = largura < 560 ? 360 : 420;
-  const m = { topo: 24, direita: largura < 560 ? 46 : 84, baixo: 40, esquerda: 52 };
+  const m = { topo: 24, direita: largura < 560 ? 54 : 104, baixo: 40, esquerda: 52 };
   const compacto = largura < 560;
   const w = largura - m.esquerda - m.direita;
   const h = altura - m.topo - m.baixo;
@@ -424,19 +490,19 @@ function desenharCEP() {
   // Fundo da Fase I
   const xFase = (x(FASE_I - 1) + x(FASE_I)) / 2;
   svg.appendChild(el("rect", { class: "fase-bg", x: m.esquerda, y: m.topo, width: xFase - m.esquerda, height: h }));
-  svg.appendChild(el("text", { class: "axis-label", x: m.esquerda + 8, y: m.topo + 16 }, "FASE I · base"));
-  svg.appendChild(el("text", { class: "axis-label", x: xFase + 8, y: m.topo + 16 }, "MONITORAMENTO"));
+  svg.appendChild(el("text", { class: "axis-label", x: m.esquerda + 8, y: m.topo + 16 }, compacto ? "APRENDENDO" : "1ª METADE · APRENDENDO O NORMAL"));
+  svg.appendChild(el("text", { class: "axis-label", x: xFase + 8, y: m.topo + 16 }, compacto ? "VIGIANDO" : "2ª METADE · VIGIANDO"));
   svg.appendChild(el("line", { class: "axis-line", x1: xFase, x2: xFase, y1: m.topo, y2: m.topo + h, "stroke-dasharray": "3 4" }));
 
   // Zonas e limites
   const linhas = [
-    { v: lim.lsc, classe: "limit-line", rotulo: compacto ? "LSC" : "LSC " + fmtNum(lim.lsc, 1), cor: "var(--color-danger)" },
+    { v: lim.lsc, classe: "limit-line", rotulo: compacto ? "teto" : "teto do normal " + fmtNum(lim.lsc, 1), cor: "var(--color-danger)" },
     { v: lim.zona2Sup, classe: "zone-line", rotulo: "+2σ", cor: "var(--color-text-faint)" },
     { v: lim.zona1Sup, classe: "zone-line", rotulo: "+1σ", cor: "var(--color-text-faint)" },
-    { v: lim.cl, classe: "cl-line", rotulo: compacto ? "LC" : "LC " + fmtNum(lim.cl, 1), cor: "var(--color-accent)" },
+    { v: lim.cl, classe: "cl-line", rotulo: compacto ? "típico" : "peso típico " + fmtNum(lim.cl, 1), cor: "var(--color-accent)" },
     { v: lim.zona1Inf, classe: "zone-line", rotulo: "−1σ", cor: "var(--color-text-faint)" },
     { v: lim.zona2Inf, classe: "zone-line", rotulo: "−2σ", cor: "var(--color-text-faint)" },
-    { v: lim.lic, classe: "limit-line", rotulo: compacto ? "LIC" : "LIC " + fmtNum(lim.lic, 1), cor: "var(--color-danger)" }
+    { v: lim.lic, classe: "limit-line", rotulo: compacto ? "piso" : "piso do normal " + fmtNum(lim.lic, 1), cor: "var(--color-danger)" }
   ];
   linhas.forEach(({ v, classe, rotulo, cor }) => {
     svg.appendChild(el("line", { class: classe, x1: m.esquerda, x2: m.esquerda + w, y1: y(v), y2: y(v) }));
@@ -452,7 +518,7 @@ function desenharCEP() {
   for (let i = 0; i < N_AMOSTRAS; i += passoX) {
     svg.appendChild(el("text", { class: "axis-label", x: x(i), y: m.topo + h + 20, "text-anchor": "middle" }, String(i + 1)));
   }
-  svg.appendChild(el("text", { class: "axis-label", x: m.esquerda + w, y: m.topo + h + 36, "text-anchor": "end" }, "amostra"));
+  svg.appendChild(el("text", { class: "axis-label", x: m.esquerda + w, y: m.topo + h + 36, "text-anchor": "end" }, "pesagem nº"));
   svg.appendChild(el("line", { class: "axis-line", x1: m.esquerda, x2: m.esquerda + w, y1: m.topo + h, y2: m.topo + h }));
 
   // Linha dos pontos
@@ -471,11 +537,11 @@ function desenharCEP() {
     }));
     const hit = el("circle", { class: "cep-hit", cx: x(i), cy: y(v), r: 14 });
     const mostrar = (evento) => {
-      const desvios = (v - lim.cl) / lim.sigmaHat;
+      const diferenca = v - lim.cl;
       tooltip.textContent =
-        `Amostra ${i + 1} · ${fmtNum(v, 2)} g · ${desvios >= 0 ? "+" : "−"}${fmtNum(Math.abs(desvios), 2)}σ da linha central` +
-        (violacao ? " · violação de regra" : "") +
-        (i < FASE_I ? " · Fase I" : "");
+        `Pesagem ${i + 1} · ${fmtNum(v, 2)} g · ${fmtNum(Math.abs(diferenca), 2)} g ${diferenca >= 0 ? "acima" : "abaixo"} do peso típico` +
+        (violacao ? " · acendeu o aviso" : "") +
+        (i < FASE_I ? " · fase de aprendizado" : "");
       tooltip.hidden = false;
       const px = evento.clientX ?? 0, py = evento.clientY ?? 0;
       tooltip.style.left = Math.min(px + 14, window.innerWidth - tooltip.offsetWidth - 12) + "px";
@@ -490,11 +556,11 @@ function desenharCEP() {
 
   caixa.replaceChildren(svg);
   const resumo = estado.cep.violacoes.length
-    ? `Violações: ${estado.cep.violacoes.map((v) => `${v.regra} na amostra ${v.primeira + 1}`).join("; ")}.`
-    : "Nenhuma violação de regra na Fase II.";
+    ? `Avisos: ${estado.cep.violacoes.map((v) => `sinal ${v.regra.slice(1)} na pesagem ${v.primeira + 1}`).join("; ")}.`
+    : "Nenhum aviso na segunda metade do turno.";
   caixa.setAttribute("aria-label",
-    `Carta de individuais do peso líquido, ${N_AMOSTRAS} amostras. Linha central ${fmtNum(lim.cl, 2)} gramas, ` +
-    `limite superior ${fmtNum(lim.lsc, 2)}, limite inferior ${fmtNum(lim.lic, 2)}. ${resumo}`);
+    `Termômetro do processo: peso de ${N_AMOSTRAS} embalagens. Peso típico ${fmtNum(lim.cl, 2)} gramas, ` +
+    `faixa normal de ${fmtNum(lim.lic, 2)} a ${fmtNum(lim.lsc, 2)} gramas. ${resumo}`);
 }
 
 /* ---------- Atualização geral ---------- */
