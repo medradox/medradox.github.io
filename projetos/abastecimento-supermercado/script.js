@@ -159,18 +159,65 @@ if (typeof document !== 'undefined') {
     $('z-texto').textContent = fmtPct(estado.nivelServico, estado.nivelServico === 0.975 ? 1 : 0) + ' → z = ' + fmtNum(z, 3) + '.';
   }
 
-  /* Prateleira: 4 fileiras × 15 caixas = 60 posições proporcionais à capacidade. */
-  const POSICOES = 60;
+  /* Prateleira: 4 fileiras × 10 posições = 40 garrafas proporcionais à capacidade.
+     Garrafa PET de 2 L desenhada em SVG, sem marca: ombro curvo, gargalo com
+     anel de apoio, tampa frisada, líquido escuro translúcido com bolhas,
+     reflexo lateral, rótulo genérico e base petaloide. */
+  const POSICOES = 40;
+  const SILHUETA_PET = 'M20 15h8v5.5c0 2.8 1.6 4.6 4.2 6.3C36.5 29.6 39 33.8 39.4 40L40 99q0 5-6.4 5q-3.2-4-6.4 0q-3.2-4-6.4 0q-3.2-4-6.4 0q-3.2-4-6.4 0L8.6 40C9 33.8 11.5 29.6 15.8 26.8C18.4 25.1 20 23.3 20 20.5Z';
+  const DEFS_PET =
+    '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' +
+    '<clipPath id="pet-recorte"><path d="' + SILHUETA_PET + '"/></clipPath>' +
+    '<linearGradient id="pet-liquido" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#1d0f08"/><stop offset=".28" stop-color="#4a2410"/>' +
+    '<stop offset=".52" stop-color="#6b3418"/><stop offset=".78" stop-color="#3a1c0d"/>' +
+    '<stop offset="1" stop-color="#160b05"/></linearGradient>' +
+    '<linearGradient id="pet-vidro" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#f2ede3" stop-opacity=".05"/><stop offset=".3" stop-color="#f2ede3" stop-opacity=".16"/>' +
+    '<stop offset=".55" stop-color="#f2ede3" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>' +
+    '<linearGradient id="pet-rotulo" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#d98a06"/><stop offset=".35" stop-color="#ffb224"/>' +
+    '<stop offset=".7" stop-color="#f5a50c"/><stop offset="1" stop-color="#b96f04"/></linearGradient>' +
+    '<linearGradient id="pet-tampa" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#c97e05"/><stop offset=".45" stop-color="#ffb224"/><stop offset="1" stop-color="#a86603"/></linearGradient>' +
+    '</defs></svg>';
+  const GARRAFA_PET =
+    '<svg class="garrafa" viewBox="0 0 48 112" aria-hidden="true" focusable="false">' +
+    '<ellipse class="pet-sombra" cx="24" cy="107.5" rx="15" ry="2.6"/>' +
+    '<g class="pet-cheia" clip-path="url(#pet-recorte)">' +
+    '<rect x="6" y="29" width="36" height="78" fill="url(#pet-liquido)"/>' +
+    '<ellipse cx="24" cy="30.5" rx="12.5" ry="2.8" fill="#8a4d22" opacity=".75"/>' +
+    '<g fill="#ffd9a0"><circle cx="17" cy="46" r="1.1" opacity=".5"/><circle cx="29" cy="40" r=".8" opacity=".45"/>' +
+    '<circle cx="33" cy="52" r="1.3" opacity=".35"/><circle cx="15" cy="92" r=".9" opacity=".4"/>' +
+    '<circle cx="27" cy="96" r="1.1" opacity=".35"/><circle cx="35" cy="88" r=".7" opacity=".45"/></g>' +
+    '<rect x="6" y="59" width="36" height="25" fill="url(#pet-rotulo)"/>' +
+    '<path d="M6 72c6-5 12 3 18-1s12 3 18-1v14H6Z" fill="#f2ede3" opacity=".92"/>' +
+    '<circle cx="24" cy="67.5" r="4.6" fill="#f2ede3"/><circle cx="24" cy="67.5" r="2.7" fill="#c97e05"/>' +
+    '<rect x="6" y="59" width="36" height="1.6" fill="#f2ede3" opacity=".55"/>' +
+    '<rect x="6" y="82.4" width="36" height="1.6" fill="#7a4a06" opacity=".5"/>' +
+    '<rect x="6" y="14" width="36" height="94" fill="url(#pet-vidro)"/>' +
+    '<path d="M13.5 36c-.8 20-.8 42 .2 64" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".3"/>' +
+    '<path d="M17.5 34c-.5 10-.5 20 0 30" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".22"/>' +
+    '<g stroke="#000" stroke-width="1" opacity=".14"><path d="M12 44v52M36 44v52"/></g>' +
+    '</g>' +
+    '<path class="pet-contorno" d="' + SILHUETA_PET + '"/>' +
+    '<g class="pet-detalhes">' +
+    '<rect x="16.8" y="15.8" width="14.4" height="3.4" rx="1.6" fill="#d8cfba" opacity=".9"/>' +
+    '<rect x="18.6" y="11.6" width="10.8" height="3" rx="1" fill="#8a5a10"/>' +
+    '<rect x="19" y="1.6" width="10" height="10.4" rx="2.2" fill="url(#pet-tampa)"/>' +
+    '<g stroke="#7a4a06" stroke-width="1.1" opacity=".65"><path d="M21.4 3v7.4M24 3v7.4M26.6 3v7.4"/></g>' +
+    '<rect x="20.2" y="2.6" width="2" height="8" rx="1" fill="#fff" opacity=".35"/>' +
+    '</g></svg>';
   function montarGondola() {
     const g = $('gondola');
-    g.innerHTML = '';
+    g.innerHTML = DEFS_PET;
     for (let fileira = 0; fileira < 4; fileira++) {
       const prateleira = document.createElement('div');
       prateleira.className = 'prateleira';
-      for (let i = 0; i < 15; i++) {
+      for (let i = 0; i < 10; i++) {
         const caixa = document.createElement('span');
         caixa.className = 'caixa vazia';
-        caixa.innerHTML = '<span class="caixa-faixa"></span>';
+        caixa.innerHTML = GARRAFA_PET;
         prateleira.appendChild(caixa);
       }
       g.appendChild(prateleira);
