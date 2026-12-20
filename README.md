@@ -54,6 +54,17 @@ simulador, o vídeo, a imagem ou o código.
   Simulação de estoque em 90 dias com ponto de pedido, estoque de
   segurança por nível de serviço, ruptura e custos, com Monte Carlo de
   200 réplicas. Dados fictícios.
+- **Automatização de processos logísticos** em
+  [`projetos/automacao-logistica/`](projetos/automacao-logistica/):
+  https://medradox.github.io/projetos/automacao-logistica/
+  Simulador de fluxo de pedidos e embarques automatizado (RPA, Power
+  Automate, n8n e APIs): manual contra automatizado em tempo, custo,
+  erros e SLA, com economia e payback recalculando. Dados fictícios.
+- **Previsão de demanda e S&OP** em
+  [`projetos/previsao-demanda-sop/`](projetos/previsao-demanda-sop/):
+  https://medradox.github.io/projetos/previsao-demanda-sop/
+  Três métodos de previsão com backtest, faixa de incerteza e leitura de
+  S&OP. Dados fictícios.
 - **Vídeo de resultados** (Remotion, 1080×1350, 20s) embutido no card
   de projeto.
 
