@@ -21,6 +21,12 @@
 <noscript><style>.reveal, .panel, .modelo, .kpi, .chart-card, .optimized { opacity: 1 !important; }</style></noscript>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://medradox.github.io/simulador/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Simulador de Rotas e Fretes — André Medrado">
+<meta property="og:description" content="Simulador interativo de rotas e fretes com dados fictícios. Peça de portfólio de André Medrado, especialista em logística e analista de dados/BI.">
+<meta property="og:url" content="https://medradox.github.io/simulador/">
+<meta property="og:image" content="https://medradox.github.io/assets/og-cover.jpg">
 </head>
 <body>
 <a class="skip-link" href="#simulador">Ir direto ao simulador</a>
@@ -394,7 +400,8 @@
         curta) e escolhe a alternativa mais barata. Se a modalidade atual já é a melhor, o ganho vem só da
         roteirização. A economia percentual é (atual − otimizado) ÷ atual.</li>
     </ul>
-  </section>
+  <p><strong>Limitações honestas:</strong> o modelo enxerga só distância, peso, modalidade e prazo — coleta e entrega urbanas, restrições de veículo, sazonalidade de frete e negociação com transportadora ficam fora da conta. Serve para comparar cenários entre si e entender o que pesa no custo, não para fechar preço de uma operação real.</p>
+</section>
 </main>
 
 <footer class="wrap footer">
@@ -405,5 +412,13 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
 <script src="script.js" defer></script>
+<style data-proj-nav>
+.proj-nav{max-width:1100px;margin:0 auto;padding:22px 20px 34px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);font:600 15px/1.4 system-ui,sans-serif}
+.proj-nav a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.proj-nav a:hover{text-decoration-thickness:2px}
+.proj-nav a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:2px}
+.proj-nav .proj-nav-rotulo{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.65;font-weight:700}
+</style>
+<nav class="proj-nav" aria-label="Navegação entre projetos"><a href="../"><span class="proj-nav-rotulo">Portfólio</span>← Voltar ao portfólio</a><a href="../projetos/oee-qualidade/"><span class="proj-nav-rotulo">Próximo projeto</span>OEE e qualidade, sem complicar →</a></nav>
 </body>
 </html>

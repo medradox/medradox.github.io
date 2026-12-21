@@ -142,6 +142,12 @@ footer a{color:var(--muted)}
 }
 </style>
   <link rel="canonical" href="https://medradox.github.io/projetos/previsao-demanda-sop/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Previsão de demanda e S&amp;OP, sem complicar — André Medrado">
+<meta property="og:description" content="Quanto vamos vender nos próximos meses — e o que fazer com essa resposta? Três métodos de previsão comparados de verdade, com erro medido, faixa de incerteza e a leitura de S&OP: estoque, capacidade e risco. Dados fictícios, método real.">
+<meta property="og:url" content="https://medradox.github.io/projetos/previsao-demanda-sop/">
+<meta property="og:image" content="https://medradox.github.io/assets/og-cover.jpg">
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -152,7 +158,7 @@ footer a{color:var(--muted)}
 
 <main id="conteudo" class="page">
   <section class="hero" aria-labelledby="titulo">
-    <p class="eyebrow">Projeto · Planejamento de demanda e S&amp;OP</p>
+    <p class="eyebrow">Projeto 08 de 14 · Planejamento de demanda e S&amp;OP</p>
     <h1 id="titulo">Quanto vamos vender nos próximos meses — e o que fazer com essa resposta?</h1>
     <p class="hero-lede">
       Imagine uma empresa que vende um produto de consumo em caixas: vende mais no fim do ano,
@@ -735,5 +741,13 @@ let resizeTimer;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
 render();
 </script>
+<style data-proj-nav>
+.proj-nav{max-width:1100px;margin:0 auto;padding:22px 20px 34px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);font:600 15px/1.4 system-ui,sans-serif}
+.proj-nav a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.proj-nav a:hover{text-decoration-thickness:2px}
+.proj-nav a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:2px}
+.proj-nav .proj-nav-rotulo{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.65;font-weight:700}
+</style>
+<nav class="proj-nav" aria-label="Navegação entre projetos"><a href="../../"><span class="proj-nav-rotulo">Portfólio</span>← Voltar ao portfólio</a><a href="../automacao-logistica/"><span class="proj-nav-rotulo">Próximo projeto</span>Automatização de processos logísticos →</a></nav>
 </body>
 </html>

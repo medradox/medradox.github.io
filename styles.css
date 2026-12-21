@@ -602,3 +602,78 @@ html.js-anim [data-reveal].visivel { opacity: 1; transform: translateY(0); }
   .capa-fallback-titulo { padding-bottom: 2.4rem; }
   .capa-tipo-linhas { padding-bottom: 2.4rem; }
 }
+
+/* ---------- Auditoria nível 10: leitura do recrutador ---------- */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+/* Hero mais curto: cargo, proposta, CTAs e prova sobem para a primeira tela */
+.assinatura { padding-bottom: 1.1rem; margin-bottom: 1.3rem; }
+.assinatura-sub { line-height: 1.5; }
+.nome-acoes { margin-top: 0.55rem; }
+.cargo { margin-top: 0.35rem; }
+.proposta { margin-top: 0.8rem; }
+.hero .nota { margin-top: 0.9rem; }
+.hero .acoes { margin-top: 1.5rem; }
+.hero-prova { margin-top: 1.7rem; }
+.hero-prova span { line-height: 1.55; }
+.botao { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+button.botao { font: inherit; cursor: pointer; }
+/* Qualificador (até / ≈) dentro do número grande, sem competir com ele */
+.metrica-qualificador {
+  font-family: var(--mono); font-size: 0.42em; font-weight: 600;
+  letter-spacing: 0.04em; color: var(--ambar); vertical-align: 0.55em;
+}
+/* Contagem dentro do filtro e linha de decisão dos cards */
+.filtro-num { font-size: 0.78em; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.projeto-decisao {
+  margin: 1.05rem 0 0; padding-top: 0.85rem; border-top: 1px dashed var(--linha);
+  color: var(--texto-suave); font-size: 0.95rem; max-width: 42rem;
+}
+.projeto-decisao span {
+  font-family: var(--mono); font-size: 0.74rem; font-weight: 600;
+  letter-spacing: 0.09em; text-transform: uppercase; color: var(--ambar);
+  margin-right: 0.55rem;
+}
+/* Prova curta sob cada coluna de habilidades */
+.habilidade-prova {
+  font-family: var(--serif); font-style: italic; font-size: 1.02rem; line-height: 1.45;
+  color: var(--texto); margin: 1rem 0 0; border-left: 2px solid var(--ambar); padding-left: 0.8rem;
+}
+.experiencia-descricao strong { color: var(--texto); }
+/* Nav ativa também no CTA de contato; currículo visível no mobile */
+.nav .nav-cta.ativo { background: var(--ambar); color: var(--ambar-escuro); }
+@media (max-width: 40rem) {
+  .nav a:not(.nav-cta):not(.nav-curriculo) { display: none; }
+  .nav { gap: 0.9rem; }
+  .kpi-var { font-size: 0.66rem; }
+  .painel-feed { font-size: 0.72rem; }
+  .projeto-meta { font-size: 0.72rem; }
+}
+/* Rodapé: alvos de toque confortáveis */
+.rodape-links { display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; font-family: var(--mono); font-size: 0.82rem; }
+.rodape-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+/* Impressão: recrutador imprimindo a home não leva fundo escuro nem controles */
+@media print {
+  body { background: #fff; color: #111; }
+  .topo, .progresso-leitura, .marquee, .filtros, .repetir-efeito,
+  .painel, .capa, .acoes .botao:not(.botao-primario) { display: none !important; }
+  .proposta, .secao-intro, .projeto-corpo > p, .caso-detalhes dd,
+  .experiencia-descricao, .habilidade li, .contato-texto { color: #333; }
+  .hero, .secao, .contato { padding-top: 1.2rem; }
+  html.js-anim [data-reveal] { opacity: 1; transform: none; }
+}
+/* Hero: coordenadas não quebram; mobile chega aos CTAs na primeira tela */
+.hero-coords { flex: none; white-space: nowrap; }
+.assinatura-texto { min-width: 0; }
+@media (max-width: 40rem) {
+  .nav a.nav-curriculo { display: inline-flex; }
+  .hero { padding-top: 1.6rem; }
+  .assinatura { padding-bottom: 0.9rem; margin-bottom: 1rem; }
+  .nome-legenda { display: none; }
+  .nome-acoes { justify-content: flex-end; margin-top: 0.35rem; }
+  .proposta { font-size: 1.05rem; line-height: 1.55; }
+  .hero .nota { font-size: 1.12rem; }
+  .hero .acoes .botao { flex: 1 1 42%; padding-inline: 0.8rem; }
+}

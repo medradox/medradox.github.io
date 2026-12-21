@@ -73,6 +73,12 @@ code{font-family:var(--mono);background:var(--deep);border:1px solid var(--borde
 @media(max-width:560px){.card{padding:1.1rem}.meta .oculta{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Automatização de processos logísticos: quanto tempo a operação ganha? — André Medrado">
+<meta property="og:description" content="Simulador interativo de automatização de pedidos e embarques com RPA e integrações: processo manual contra automatizado em tempo, custo, erros, SLA, economia e payback. Dados fictícios, método real.">
+<meta property="og:url" content="https://medradox.github.io/projetos/automacao-logistica/">
+<meta property="og:image" content="https://medradox.github.io/assets/og-cover.jpg">
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
@@ -82,7 +88,7 @@ code{font-family:var(--mono);background:var(--deep);border:1px solid var(--borde
 </header>
 <main class="page" id="conteudo">
   <section class="hero">
-    <p class="eyebrow">Projeto 09 · Automação · RPA e integrações</p>
+    <p class="eyebrow">Projeto 09 de 14 · Automação · RPA e integrações</p>
     <h1>Quanto tempo a operação ganha quando o robô faz <em>o trabalho repetitivo?</em></h1>
     <p class="lead">Todo pedido que entra dispara uma fila de tarefas iguais: conferir estoque, digitar no sistema, emitir documento, agendar coleta, avisar o cliente. Feito à mão, isso consome horas e gera erro de digitação. <strong>Automatizar</strong> é ligar esses sistemas — com ferramentas como Power Automate, n8n e APIs — para o fluxo andar sozinho e a pessoa cuidar só das exceções.</p>
     <p class="nota">Automação boa não tira gente da operação. Tira a operação da frente do computador.</p>
@@ -92,12 +98,12 @@ code{font-family:var(--mono);background:var(--deep);border:1px solid var(--borde
     <h2 id="fluxo-titulo">O fluxo do pedido, etapa por etapa</h2>
     <p class="sub">Do pedido ao cliente avisado. As etapas com selo <b style="color:var(--ok)">robô</b> são as que a automação executa; a pessoa entra onde precisa de julgamento.</p>
     <div class="fluxo">
-      <div class="etapa"><span class="robo">robô</span><span class="icone" aria-hidden="true">🧾</span><b>Pedido recebido</b><span>e-mail, portal ou EDI entra direto no sistema</span></div>
-      <div class="etapa"><span class="robo">robô</span><span class="icone" aria-hidden="true">📦</span><b>Valida estoque</b><span>confere saldo e separa o que falta</span></div>
-      <div class="etapa"><span class="robo">robô</span><span class="icone" aria-hidden="true">🖨️</span><b>Emite documentos</b><span>nota, etiqueta e romaneio sem redigitar</span></div>
-      <div class="etapa"><span class="robo">robô</span><span class="icone" aria-hidden="true">🚚</span><b>Agenda a coleta</b><span>janela e transportadora pela regra</span></div>
-      <div class="etapa"><span class="robo">robô</span><span class="icone" aria-hidden="true">📍</span><b>Rastreia a entrega</b><span>status atualizado sem ligar para ninguém</span></div>
-      <div class="etapa"><span class="icone" aria-hidden="true">🙋</span><b>Trata a exceção</b><span>a pessoa resolve só o que fugiu da regra</span></div>
+      <div class="etapa"><span class="robo">robô</span><span class="icone" aria-hidden="true">1</span><b>Pedido recebido</b><span>e-mail, portal ou EDI entra direto no sistema</span></div>
+      <div class="etapa"><span class="robo">robô</span><span class="icone" aria-hidden="true">2</span><b>Valida estoque</b><span>confere saldo e separa o que falta</span></div>
+      <div class="etapa"><span class="robo">robô</span><span class="icone" aria-hidden="true">3</span><b>Emite documentos</b><span>nota, etiqueta e romaneio sem redigitar</span></div>
+      <div class="etapa"><span class="robo">robô</span><span class="icone" aria-hidden="true">4</span><b>Agenda a coleta</b><span>janela e transportadora pela regra</span></div>
+      <div class="etapa"><span class="robo">robô</span><span class="icone" aria-hidden="true">5</span><b>Rastreia a entrega</b><span>status atualizado sem ligar para ninguém</span></div>
+      <div class="etapa"><span class="icone" aria-hidden="true">6</span><b>Trata a exceção</b><span>a pessoa resolve só o que fugiu da regra</span></div>
     </div>
     <p class="legenda"><span><b>●</b> executado pela automação</span><span>Tempo de ciclo do pedido: <b id="ciclo" style="color:var(--accent)">—</b></span></p>
   </section>
@@ -208,5 +214,13 @@ function render(){
 for(const id of["volume","tempo","erro","custo"])document.getElementById(id).addEventListener("input",render);
 render();
 </script>
+<style data-proj-nav>
+.proj-nav{max-width:1100px;margin:0 auto;padding:22px 20px 34px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);font:600 15px/1.4 system-ui,sans-serif}
+.proj-nav a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.proj-nav a:hover{text-decoration-thickness:2px}
+.proj-nav a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:2px}
+.proj-nav .proj-nav-rotulo{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.65;font-weight:700}
+</style>
+<nav class="proj-nav" aria-label="Navegação entre projetos"><a href="../../"><span class="proj-nav-rotulo">Portfólio</span>← Voltar ao portfólio</a><a href="../../simulador/"><span class="proj-nav-rotulo">Próximo projeto</span>Simulador de rotas e fretes →</a></nav>
 </body>
 </html>

@@ -6,9 +6,17 @@
 <title>Currículo — André Medrado · Especialista em Logística</title>
 <meta name="description" content="Currículo de André Medrado, Especialista em Logística e Analista de Dados/BI. Rio de Janeiro, com disponibilidade para mudança e viagens.">
 <link rel="canonical" href="https://medradox.github.io/curriculo/">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="Currículo — André Medrado · Especialista em Logística">
+<meta property="og:description" content="Especialista em Logística e Analista de Dados/BI: até −15% em custos de transporte, espera para descarga de 15 para 2 dias e Torre de Controle com aproximadamente 1.600 veículos.">
+<meta property="og:url" content="https://medradox.github.io/curriculo/">
+<meta property="og:image" content="https://medradox.github.io/assets/og-cover.jpg">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#14161a">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <style>
-  :root{--grafite:#14161a;--ambar:#b97e0a;--texto:#1d1f24;--suave:#555a63;--linha:#d9dbe0}
+  :root{--grafite:#14161a;--ambar:#8f6206;--texto:#1d1f24;--suave:#555a63;--linha:#d9dbe0}
   *{box-sizing:border-box}
   body{margin:0;background:#eceef1;color:var(--texto);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-size:15px;line-height:1.5}
   .barra{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.7rem 1rem;background:var(--grafite);color:#f4f1ea}
@@ -16,6 +24,8 @@
   .barra .acoes{display:flex;gap:.6rem;flex-wrap:wrap}
   .barra button{font:inherit;font-weight:700;border:1px solid #ffb224;background:#ffb224;color:#231a05;border-radius:8px;padding:.55rem 1.1rem;cursor:pointer;min-height:44px}
   .barra .voltar{border:1px solid #4a4f58;background:transparent;color:#f4f1ea}
+  .barra a.botao{border:1px solid #4a4f58;border-radius:8px;padding:.55rem 1.1rem;min-height:44px;display:inline-flex;align-items:center}
+  a:focus-visible,button:focus-visible{outline:3px solid #ffb224;outline-offset:2px}
   .folha{max-width:820px;margin:1.4rem auto 2.4rem;background:#fff;padding:2.6rem 3rem;box-shadow:0 8px 30px rgba(20,22,26,.16)}
   h1{margin:0;font-size:1.9rem;letter-spacing:-.01em;text-transform:uppercase}
   .objetivo{margin:.35rem 0 0;font-size:1.05rem;font-weight:700;color:var(--ambar)}
@@ -45,20 +55,22 @@
     body{background:#fff;font-size:12.5px}
     .barra{display:none}
     .folha{max-width:none;margin:0;padding:0;box-shadow:none}
-    h2{margin-top:1.25rem}
+    h2{margin-top:1.25rem;break-after:avoid}
+    h3{break-after:avoid}
+    li,.resultados div{break-inside:avoid}
     a{color:inherit;text-decoration:none}
     @page{size:A4;margin:14mm 15mm}
   }
 </style>
 </head>
 <body>
-  <div class="barra">
+  <nav class="barra" aria-label="Navegação do currículo">
     <a href="../">← Portfólio de André Medrado</a>
     <div class="acoes">
-      <button type="button" class="voltar" onclick="location.href='../#contato'">Contato</button>
-      <button type="button" onclick="window.print()">Baixar em PDF ↓</button>
+      <a class="botao" href="../#contato">Contato</a>
+      <button type="button" onclick="window.print()">Imprimir / salvar em PDF ↓</button>
     </div>
-  </div>
+  </nav>
 
   <main class="folha">
     <h1>André Medrado</h1>
@@ -67,7 +79,7 @@
     Portfólio: <a href="https://medradox.github.io">medradox.github.io</a> · Disponibilidade para mudança e viagens</p>
 
     <h2>Resumo profissional</h2>
-    <p>Engenheiro de Produção, com MBA em Logística e Supply Chain e MBA em BI &amp; Analytics, com experiência em transportes, distribuição, análise de fretes, estoques e inteligência logística. Atua no planejamento e acompanhamento de embarques, análise da carteira de pedidos e controle de entregas, com ERP IFS, TMS Lincros, Excel, Power Query e Power BI. Combina vivência operacional com análise de dados e automação para apoiar decisões sobre custos e desempenho.</p>
+    <p>Engenheiro de Produção, com MBA em Logística e Supply Chain e MBA em BI &amp; Analytics, com experiência em transportes, distribuição, análise de fretes, estoques e inteligência logística. Atua no planejamento e acompanhamento de embarques, análise da carteira de pedidos e controle de entregas, com ERP IFS, TMS Lincros, Excel, Power Query e Power BI. Combina vivência operacional com análise de dados e automação para apoiar decisões sobre custos e desempenho. Modelo de BI com aproximadamente 140 medidas DAX e 6 dashboards em produção, usados por mais de 20 pessoas.</p>
     <div class="resultados">
       <div><strong>até −15%</strong><span>em custos de transporte (Frigocenter, 2024)</span></div>
       <div><strong>15 → 2 dias</strong><span>de espera média para descarga (Refit Refinaria)</span></div>
@@ -152,7 +164,7 @@
     <h2>Idiomas e voluntariado</h2>
     <p>Inglês básico a intermediário. Voluntário no projeto Engenhar (Rio de Janeiro, 09/2019 – 11/2020), em projetos sociais de desenvolvimento comunitário.</p>
 
-    <p class="rodape">Versão pública do currículo, sem dados pessoais de contato direto. Projetos clicáveis em <a href="https://medradox.github.io">medradox.github.io</a>.</p>
+    <p class="rodape">Versão pública do currículo, sem dados pessoais de contato direto. Veja os 14 projetos clicáveis no <a href="../">portfólio</a> ou fale comigo pelo <a href="mailto:amedradopaiva@gmail.com">e-mail</a> e pelo <a href="https://www.linkedin.com/in/andr%C3%A9-medrado/">LinkedIn</a>.</p>
   </main>
 </body>
 </html>

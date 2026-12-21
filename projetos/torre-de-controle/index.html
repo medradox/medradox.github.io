@@ -21,7 +21,8 @@
   }
   .bar a.back { color: #c3ccd8; text-decoration: none; font-weight: 600; }
   .bar a.back:hover { color: #f5b301; }
-  .bar .titulo { font-weight: 650; }
+  .bar .titulo { font-weight: 650; font-size: inherit; }
+  .bar a:focus-visible, .bar button:focus-visible { outline: 2px solid #f5b301; outline-offset: 2px; }
   .bar .selo {
     color: #111; background: #f5b301; font-weight: 650; font-size: 11px;
     padding: 2px 8px; border-radius: 999px;
@@ -61,13 +62,20 @@
 </style>
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://medradox.github.io/projetos/torre-de-controle/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Torre de Controle 3D · Rotas — André Medrado">
+<meta property="og:description" content="O visual customizado da Torre de Controle do Power BI rodando no navegador, clicável: operação, planejamento, otimização de rotas e visão analítica. Demonstração pública com dados fictícios. Visual de Mayke Ribeiro (Exys); modelo de dados, medidas DAX/JSON e lógica de André Medrado.">
+<meta property="og:url" content="https://medradox.github.io/projetos/torre-de-controle/">
+<meta property="og:image" content="https://medradox.github.io/assets/og-cover.jpg">
 </head>
 <body>
 <header class="bar">
   <a class="back" href="../../">← Portfólio</a>
-  <span class="titulo">Torre de Controle 3D · Rotas</span>
+  <h1 class="titulo">Torre de Controle 3D · Rotas</h1>
   <span class="selo">demonstração pública com dados fictícios</span>
   <span class="credito">Visual: Mayke Ribeiro (Exys) · Modelo, DAX/JSON e lógica: André Medrado</span>
+  <a data-proj-next href="../gemeo-digital/" style="color:inherit;font-weight:600;white-space:nowrap">Próximo projeto: Projeto de Controle de Armazém de Tintas →</a>
   <button id="tela-cheia" type="button" title="Abrir em tela cheia">Tela cheia</button>
 </header>
 

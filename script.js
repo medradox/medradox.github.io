@@ -287,9 +287,30 @@
           visiveis += 1;
         }
       });
-      if (contagem) contagem.textContent = String(visiveis);
+      if (contagem) {
+        var nomeFiltro = filtro === "todos" ? "" : " em " + botao.textContent.replace(/\s*\d+\s*$/, "").trim();
+        contagem.textContent = visiveis + (visiveis === 1 ? " projeto" : " projetos") + nomeFiltro;
+      }
     });
   });
+
+  // ---------- Copiar e-mail ----------
+  var botaoCopiar = document.getElementById("copiar-email");
+  if (botaoCopiar) {
+    var statusCopiar = document.getElementById("copiar-email-status");
+    var rotuloOriginal = botaoCopiar.textContent;
+    botaoCopiar.addEventListener("click", function () {
+      var email = botaoCopiar.getAttribute("data-email") || "";
+      function feito(ok) {
+        botaoCopiar.textContent = ok ? "E-mail copiado ✓" : email;
+        if (statusCopiar) statusCopiar.textContent = ok ? "E-mail copiado: " + email : "Copie o e-mail: " + email;
+        setTimeout(function () { botaoCopiar.textContent = rotuloOriginal; }, 2600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(email).then(function () { feito(true); }, function () { feito(false); });
+      } else { feito(false); }
+    });
+  }
 
   // ---------- Revelação no scroll ----------
   var revelaveis = Array.prototype.slice.call(document.querySelectorAll("[data-reveal]"));
@@ -436,7 +457,7 @@
   var barra = document.getElementById("progresso-barra");
   var experiencia = document.querySelector(".experiencia");
   var itensExp = experiencia ? Array.prototype.slice.call(experiencia.querySelectorAll("li")) : [];
-  var secoes = ["projetos", "experiencia", "habilidades", "formacao"].map(function (id) {
+  var secoes = ["projetos", "experiencia", "habilidades", "formacao", "contato"].map(function (id) {
     return { id: id, el: document.getElementById(id), link: document.querySelector('[data-nav="' + id + '"]') };
   }).filter(function (s) { return s.el && s.link; });
   var aguardando = false;
